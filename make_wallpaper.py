@@ -1,327 +1,1125 @@
-#!/usr/bin/env python3
-"""
-Creates a diagonal game-cover wallpaper from images in ./covers.
-
-Install:
-    pip install pillow
-
-Run:
-    python make_wallpaper.py
-
-All important layout options are in CONFIG below.
-"""
-
-from __future__ import annotations
-
 import math
 import random
 from pathlib import Path
 
+import numpy as np
 from PIL import Image, ImageEnhance, ImageFilter
 
-BASE_DIR = Path(__file__).resolve().parent
-COVERS_DIR = BASE_DIR / "covers"
-OUTPUT = BASE_DIR / "wallpaper.png"
 
 # ============================================================
-# CONFIGURATION
+# CONFIG
 # ============================================================
 
 CONFIG = {
-    # Final wallpaper size.
+    # --------------------------------------------------------
+    # Final output
+    # --------------------------------------------------------
     "width": 3840,
     "height": 2160,
+    "output": "wallpaper.png",
 
-    # "bottom_left_to_top_right" is the requested diagonal.
-    # Other useful choices:
-    #   "bottom_right_to_top_left"
-    #   "top_left_to_bottom_right"
-    #   "top_right_to_bottom_left"
-    "direction": "bottom_left_to_top_right",
+    # --------------------------------------------------------
+    # Initial layout
+    #
+    # This is the layout BEFORE the whole collage is rotated.
+    #
+    # Options:
+    #   "horizontal" -> horizontal rows
+    #   "vertical"   -> vertical columns
+    # --------------------------------------------------------
+    "layout_direction": "horizontal",
 
-    # Distance between neighboring cover cells, in pixels.
-    # Larger = more empty space.
-    "gap": 22,
+    # --------------------------------------------------------
+    # Rotation of the WHOLE finished collage
+    #
+    # None = automatically use diagonal_slope
+    #
+    # Examples:
+    #   0   = no rotation
+    #   20  = 20 degrees
+    #   50  = 50 degrees
+    #   -50 = opposite direction
+    # --------------------------------------------------------
+    "rotation_angle": -50,
 
-    # Normal cover height. Width is calculated from each image's aspect ratio.
-    "cover_height": 430,
+    # Used only when rotation_angle = None.
+    #
+    # Example:
+    #   0.38 -> approximately 20.8 degrees
+    # --------------------------------------------------------
+    "diagonal_slope": 0.38,
 
-    # Layout modes:
-    #   "normal"     = all covers approximately the same size
-    #   "large"      = some covers are substantially larger
-    #   "mixed"      = random mix of normal and large covers
+    # --------------------------------------------------------
+    # Spacing between covers in the ORIGINAL collage
+    #
+    # This now really means the physical gap between covers.
+    # --------------------------------------------------------
+    "gap": 0,
+
+    # --------------------------------------------------------
+    # Cover size
+    # --------------------------------------------------------
+    "cover_height": 300,
+
+    # Options:
+    #   "normal"
+    #   "large"
+    #   "mixed"
+    # --------------------------------------------------------
     "cover_mode": "normal",
 
-    # Probability that a cover becomes large in "large"/"mixed" mode.
+    # Used only with "mixed".
     "large_cover_probability": 0.18,
 
-    # Large covers are multiplied by this factor.
+    # Multiplier for large covers.
     "large_scale": 1.55,
 
     # Maximum number of large covers.
+    # None = unlimited.
     "max_large_covers": 12,
 
-    # "none" = no darkening.
-    # "uniform" = every cover gets the same dark overlay.
-    # "edge" = image gets slightly darker toward the outer edges.
-    "darkening": "none",
-
-    # Used for "uniform" and "edge". 0.0 = no darkening, 1.0 = black.
-    "darkening_strength": 0.18,
-
-    # Background behind the covers. RGB.
-    "background": (10, 10, 12),
-
-    # Scale factor used while rotating each diagonal row.
-    # 0 = horizontal rows; higher values create a stronger diagonal.
-    # For the requested diagonal, 0.28-0.50 usually looks good.
-    "diagonal_slope": 0.38,
-
-    # Slight random size variation for normal covers.
+    # Random size variation.
+    # 0.05 = +/-5%.
     "size_variation": 0.05,
 
-    # Deterministic random layout. Change this number for another arrangement.
-    "random_seed": 42,
+    # --------------------------------------------------------
+    # If there are not enough covers to fill the intermediate canvas, repeat them.
+    #
+    # True  = completely fill the collage
+    # False = leave background where covers run out
+    # --------------------------------------------------------
+    "repeat_covers": True,
 
-    # Randomly shuffle cover order before placement.
-    "shuffle": True,
+    # --------------------------------------------------------
+    # Canvas margin to have enough space for rotation.
+    # The left just gets cut off.
+    # --------------------------------------------------------
+    "canvas_margin": 700,
 
-    # If True, the image is blurred very slightly before darkening.
-    # Usually leave False.
+    # --------------------------------------------------------
+    # Cover darkening
+    #
+    # Options:
+    #   "none"
+    #   "uniform"
+    #   "edge"
+    # --------------------------------------------------------
+    "cover_darkening": "none",
+    "cover_darkening_strength": 0.18,
+
+    # --------------------------------------------------------
+    # Final image darkening
+    #
+    # Applied AFTER rotation and crop.
+    #
+    # Options:
+    #   "none"
+    #   "uniform"
+    #   "edge"
+    #   "corners"
+    # --------------------------------------------------------
+    "final_darkening": "corners",
+    "final_darkening_strength": 0.90,
+
+    # --------------------------------------------------------
+    # Size of the darkened area near each corner. 
+    # 0.03 = approximately 3%
+    # 0.05 = approximately 5%
+    # 0.08 = approximately 8%
+    # 0.10 = approximately 10%
+    # --------------------------------------------------------
+    "corner_radius": 0.45,
+
+    # --------------------------------------------------------
+    # Background
+    # --------------------------------------------------------
+    "background": (10, 10, 12),
+
+    # --------------------------------------------------------
+    # Optional image softening
+    # --------------------------------------------------------
     "soften": False,
     "soften_radius": 0.35,
+
+    # --------------------------------------------------------
+    # Randomness
+    # --------------------------------------------------------
+    "random_seed": 42,
+    "shuffle": True,
 }
 
+
 # ============================================================
-# IMPLEMENTATION
+# PATHS
 # ============================================================
 
-SUPPORTED = {".jpg", ".jpeg", ".png", ".webp", ".bmp"}
+BASE_DIR = Path(__file__).resolve().parent
+COVERS_DIR = BASE_DIR / "covers"
+OUTPUT_PATH = BASE_DIR / CONFIG["output"]
 
-def load_images() -> list[Image.Image]:
-    files = sorted(
-        p for p in COVERS_DIR.iterdir()
-        if p.is_file() and p.suffix.lower() in SUPPORTED
+
+# ============================================================
+# ROTATION
+# ============================================================
+
+def get_rotation_angle():
+    """
+    Return the final rotation angle in degrees.
+    """
+
+    if CONFIG["rotation_angle"] is not None:
+        return float(CONFIG["rotation_angle"])
+
+    return math.degrees(
+        math.atan(CONFIG["diagonal_slope"])
     )
-    if not files:
-        raise SystemExit(
-            f"No images found in {COVERS_DIR}. Run download_covers.py first."
-        )
 
-    images = []
-    for p in files:
-        try:
-            img = Image.open(p).convert("RGB")
-            img.info["source_name"] = p.name
-            images.append(img)
-        except Exception as e:
-            print(f"Skipping {p.name}: {e}")
 
-    return images
+def calculate_intermediate_size():
+    """
+    Calculate the size of the intermediate canvas.
 
-def resize_cover(img: Image.Image, target_height: int, scale: float) -> Image.Image:
-    target_height = max(50, int(target_height * scale))
-    ratio = img.width / img.height
-    target_width = max(30, int(target_height * ratio))
-    return img.resize((target_width, target_height), Image.Resampling.LANCZOS)
+    We need enough source material so that after rotating the whole collage,
+    the desired output rectangle can be cropped from the center without exposing the background.
 
-def rounded_mask(size: tuple[int, int], radius: int = 8) -> Image.Image:
-    from PIL import ImageDraw
-    mask = Image.new("L", size, 0)
-    draw = ImageDraw.Draw(mask)
-    draw.rounded_rectangle(
-        (0, 0, size[0] - 1, size[1] - 1),
-        radius=radius,
-        fill=255,
+    This is based on the bounding box of the output rectangle transformed back through the rotation.
+    """
+
+    output_width = CONFIG["width"]
+    output_height = CONFIG["height"]
+
+    angle = math.radians(
+        abs(get_rotation_angle())
     )
-    return mask
 
-def darken_uniform(img: Image.Image, strength: float) -> Image.Image:
-    factor = max(0.0, min(1.0, 1.0 - strength))
-    return ImageEnhance.Brightness(img).enhance(factor)
+    cos_a = abs(math.cos(angle))
+    sin_a = abs(math.sin(angle))
 
-def darken_edge(img: Image.Image, strength: float) -> Image.Image:
-    # Darken more strongly near the image edges.
-    import numpy as np
+    intermediate_width = (
+    output_width * cos_a
+    + output_height * sin_a
+    + 2 * CONFIG["canvas_margin"]
+    )
 
-    arr = np.asarray(img).astype("float32") / 255.0
-    h, w = arr.shape[:2]
+    intermediate_height = (
+    output_width * sin_a
+    + output_height * cos_a
+    + 2 * CONFIG["canvas_margin"]
+    )
 
-    yy, xx = np.mgrid[0:h, 0:w]
-    nx = np.abs((xx / max(w - 1, 1)) * 2 - 1)
-    ny = np.abs((yy / max(h - 1, 1)) * 2 - 1)
-    edge = np.maximum(nx, ny)
-    multiplier = 1.0 - strength * (edge ** 1.7)
+    return (
+        math.ceil(intermediate_width),
+        math.ceil(intermediate_height),
+    )
 
-    arr *= multiplier[..., None]
-    return Image.fromarray((arr.clip(0, 1) * 255).astype("uint8"), "RGB")
 
-def process_cover(img: Image.Image) -> Image.Image:
-    mode = CONFIG["darkening"]
-    strength = CONFIG["darkening_strength"]
+# ============================================================
+# DARKENING
+# ============================================================
 
-    if CONFIG["soften"]:
-        img = img.filter(ImageFilter.GaussianBlur(CONFIG["soften_radius"]))
+def apply_darkening(img, mode, strength):
+    """
+    Apply darkening to an image.
+
+    mode:
+        none
+        uniform
+        edge
+        corners
+    """
+
+    if mode == "none" or strength <= 0:
+        return img
+
+    strength = max(
+        0.0,
+        min(1.0, float(strength)),
+    )
 
     if mode == "uniform":
-        img = darken_uniform(img, strength)
-    elif mode == "edge":
-        img = darken_edge(img, strength)
-    elif mode != "none":
-        raise ValueError("darkening must be: none, uniform, or edge")
+        factor = 1.0 - strength
+
+        return ImageEnhance.Brightness(
+            img
+        ).enhance(factor)
+
+    if mode == "edge":
+
+        arr = np.asarray(
+            img
+        ).astype(np.float32)
+
+        h, w = arr.shape[:2]
+
+        y, x = np.ogrid[:h, :w]
+
+        cx = (w - 1) / 2.0
+        cy = (h - 1) / 2.0
+
+        dx = (x - cx) / max(cx, 1)
+        dy = (y - cy) / max(cy, 1)
+
+        distance = np.sqrt(
+            dx * dx + dy * dy
+        )
+
+        distance = np.clip(
+            distance,
+            0.0,
+            1.0,
+        )
+
+        darkening = (
+            1.0
+            - strength * distance
+        )
+
+        arr *= darkening[..., None]
+
+        arr = np.clip(
+            arr,
+            0,
+            255,
+        ).astype(np.uint8)
+
+        return Image.fromarray(
+            arr,
+            "RGB",
+        )
+
+    if mode == "corners":
+
+        arr = np.asarray(
+            img
+        ).astype(np.float32)
+
+        h, w = arr.shape[:2]
+
+        # ----------------------------------------------------
+        # Radius is a fraction of the image dimensions.
+        #
+        # Example:
+        # 0.06 -> corner zone is about 6%
+        # ----------------------------------------------------
+
+        radius = max(
+            0.0001,
+            float(CONFIG["corner_radius"]),
+        )
+
+        radius_x = w * radius
+        radius_y = h * radius
+
+        # ----------------------------------------------------
+        # Coordinates normalized to image size.
+        # ----------------------------------------------------
+
+        y, x = np.ogrid[:h, :w]
+
+        # Distance from each pixel to the nearest corner.
+        #
+        # For every pixel we calculate its distance to all four corners and use the smallest one.
+        # ----------------------------------------------------
+
+        d_top_left = np.sqrt(
+            (x / radius_x) ** 2
+            + (y / radius_y) ** 2
+        )
+
+        d_top_right = np.sqrt(
+            ((w - 1 - x) / radius_x) ** 2
+            + (y / radius_y) ** 2
+        )
+
+        d_bottom_left = np.sqrt(
+            (x / radius_x) ** 2
+            + ((h - 1 - y) / radius_y) ** 2
+        )
+
+        d_bottom_right = np.sqrt(
+            ((w - 1 - x) / radius_x) ** 2
+            + ((h - 1 - y) / radius_y) ** 2
+        )
+
+        distance = np.minimum.reduce(
+            [
+                d_top_left,
+                d_top_right,
+                d_bottom_left,
+                d_bottom_right,
+            ]
+        )
+
+        # ----------------------------------------------------
+        # Convert distance into a smooth falloff.
+        #
+        # distance = 0 -> maximum darkening
+        # distance = 1 -> no darkening
+        # distance > 1 -> no darkening
+        # ----------------------------------------------------
+
+        factor = np.clip(
+            1.0 - distance,
+            0.0,
+            1.0,
+        )
+
+        # Smoothstep.
+        #
+        # This makes the transition much softer than a simple linear gradient.
+        factor = (
+            factor
+            * factor
+            * (3.0 - 2.0 * factor)
+        )
+
+        darkening = (
+            1.0
+            - strength * factor
+        )
+
+        arr *= darkening[..., None]
+
+        arr = np.clip(
+            arr,
+            0,
+            255,
+        ).astype(np.uint8)
+
+        return Image.fromarray(
+            arr,
+            "RGB"
+        )
+
+    raise ValueError(
+        f"Unknown darkening mode: {mode}"
+    )
+
+
+# ============================================================
+# COVER PREPARATION
+# ============================================================
+
+def choose_scale(rng, large_count):
+    """
+    Select the size multiplier for a cover.
+    """
+
+    mode = CONFIG["cover_mode"]
+
+    if mode == "normal":
+        scale = 1.0
+
+    elif mode == "large":
+        scale = CONFIG["large_scale"]
+
+    elif mode == "mixed":
+
+        can_make_large = (
+            CONFIG["max_large_covers"] is None
+            or large_count
+            < CONFIG["max_large_covers"]
+        )
+
+        if (
+            can_make_large
+            and rng.random()
+            < CONFIG["large_cover_probability"]
+        ):
+            scale = CONFIG["large_scale"]
+        else:
+            scale = 1.0
+
+    else:
+        raise ValueError(
+            "cover_mode must be "
+            "'normal', 'large' or 'mixed'"
+        )
+
+    variation = CONFIG["size_variation"]
+
+    if variation > 0:
+        scale *= rng.uniform(
+            1.0 - variation,
+            1.0 + variation,
+        )
+
+    return scale
+
+
+def prepare_cover(path, scale):
+    """
+    Load and resize one cover.
+    """
+
+    with Image.open(path) as source:
+
+        img = source.convert("RGB")
+
+    original_width, original_height = (
+        img.size
+    )
+
+    target_height = max(
+        1,
+        int(
+            CONFIG["cover_height"]
+            * scale
+        ),
+    )
+
+    target_width = max(
+        1,
+        int(
+            original_width
+            * target_height
+            / original_height
+        ),
+    )
+
+    img = img.resize(
+        (
+            target_width,
+            target_height,
+        ),
+        Image.Resampling.LANCZOS,
+    )
+
+    if CONFIG["soften"]:
+        img = img.filter(
+            ImageFilter.GaussianBlur(
+                CONFIG["soften_radius"]
+            )
+        )
+
+    img = apply_darkening(
+        img,
+        CONFIG["cover_darkening"],
+        CONFIG["cover_darkening_strength"],
+    )
 
     return img
 
-def make_layout(images: list[Image.Image]) -> list[tuple[Image.Image, float, float]]:
-    rng = random.Random(CONFIG["random_seed"])
 
-    if CONFIG["shuffle"]:
-        rng.shuffle(images)
+def get_cover_files():
+    """
+    Find all supported image files.
+    """
 
-    mode = CONFIG["cover_mode"]
-    if mode not in {"normal", "large", "mixed"}:
-        raise ValueError("cover_mode must be: normal, large, or mixed")
-
-    large_indices = set()
-    if mode == "large":
-        candidates = list(range(len(images)))
-        rng.shuffle(candidates)
-        count = min(CONFIG["max_large_covers"], max(1, len(images) // 6))
-        large_indices.update(candidates[:count])
-    elif mode == "mixed":
-        candidates = list(range(len(images)))
-        rng.shuffle(candidates)
-        for i in candidates:
-            if len(large_indices) >= CONFIG["max_large_covers"]:
-                break
-            if rng.random() < CONFIG["large_cover_probability"]:
-                large_indices.add(i)
-
-    covers = []
-    for i, img in enumerate(images):
-        scale = 1.0
-
-        if i in large_indices:
-            scale = CONFIG["large_scale"]
-        elif CONFIG["size_variation"] > 0:
-            v = CONFIG["size_variation"]
-            scale *= rng.uniform(1.0 - v, 1.0 + v)
-
-        covers.append((process_cover(img), scale))
-
-    # Create enough rows to cover the diagonal composition.
-    # Each row is a horizontal sequence;
-    # its whole center is shifted vertically as x increases, producing the requested diagonal flow.
-    normal_h = CONFIG["cover_height"]
-    avg_w = normal_h * 0.67
-    gap = CONFIG["gap"]
-
-    row_height = normal_h + gap
-    num_rows = math.ceil(CONFIG["height"] / row_height) + 8
-    items_per_row = math.ceil(CONFIG["width"] / (avg_w + gap)) + 8
-
-    placed = []
-    idx = 0
-
-    slope = CONFIG["diagonal_slope"]
-
-    for row in range(-4, num_rows):
-        y_base = row * row_height - normal_h
-        for col in range(-5, items_per_row):
-            if idx >= len(covers):
-                # Reuse covers if necessary so the wallpaper is filled.
-                idx = 0
-
-            img, scale = covers[idx]
-            idx += 1
-
-            # Reuse image objects safely.
-            img = img.copy()
-            img = resize_cover(img, normal_h, scale)
-
-            x = col * (img.width + gap)
-
-            # Direction is implemented as a sign on the row slope.
-            # Positive slope makes rows rise visually toward the right.
-            diagonal_y = y_base - slope * x
-
-            # Offset alternating rows slightly for a more organic collage.
-            if row % 2:
-                diagonal_y += (img.height + gap) * 0.32
-
-            placed.append((img, x, diagonal_y))
-
-    direction = CONFIG["direction"]
-    if direction == "bottom_left_to_top_right":
-        # Already correct.
-        pass
-    elif direction == "bottom_right_to_top_left":
-        for i, (img, x, y) in enumerate(placed):
-            placed[i] = (img, CONFIG["width"] - x - img.width, y)
-    elif direction == "top_left_to_bottom_right":
-        for i, (img, x, y) in enumerate(placed):
-            placed[i] = (img, x, CONFIG["height"] - y - img.height)
-    elif direction == "top_right_to_bottom_left":
-        for i, (img, x, y) in enumerate(placed):
-            placed[i] = (
-                img,
-                CONFIG["width"] - x - img.width,
-                CONFIG["height"] - y - img.height,
-            )
-    else:
-        raise ValueError(
-            "direction must be bottom_left_to_top_right, "
-            "bottom_right_to_top_left, top_left_to_bottom_right, "
-            "or top_right_to_bottom_left"
+    if not COVERS_DIR.exists():
+        raise FileNotFoundError(
+            "Covers directory not found:\n"
+            f"{COVERS_DIR}"
         )
 
-    return placed
+    extensions = {
+        ".jpg",
+        ".jpeg",
+        ".png",
+        ".webp",
+    }
 
-def create_wallpaper() -> None:
-    images = load_images()
+    files = [
+        path
+        for path in COVERS_DIR.iterdir()
+        if (
+            path.is_file()
+            and path.suffix.lower()
+            in extensions
+        )
+    ]
+
+    if not files:
+        raise RuntimeError(
+            "No cover images found in:\n"
+            f"{COVERS_DIR}"
+        )
+
+    return files
+
+
+def prepare_all_covers(files, rng):
+    """
+    Prepare all covers once.
+
+    The same prepared images can then be reused if repeat_covers is enabled.
+    """
+
+    prepared = []
+
+    large_count = 0
+
+    for path in files:
+
+        try:
+
+            scale = choose_scale(
+                rng,
+                large_count,
+            )
+
+            if scale > 1.15:
+                large_count += 1
+
+            img = prepare_cover(
+                path,
+                scale,
+            )
+
+            prepared.append(
+                {
+                    "image": img,
+                    "name": path.name,
+                }
+            )
+
+        except Exception as exc:
+
+            print(
+                f"Warning: failed to process "
+                f"{path.name}: {exc}"
+            )
+
+    return prepared
+
+
+# ============================================================
+# HORIZONTAL LAYOUT
+# ============================================================
+
+def make_horizontal_layout(
+    canvas,
+    covers,
+    rng,
+):
+    """
+    Build a normal horizontal-row collage.
+
+    Covers are NOT rotated individually.
+
+    The important difference from the previous version is that gap is measured directly between actual cover edges.
+    """
+
+    canvas_width, canvas_height = (
+        canvas.size
+    )
+
+    gap = max(
+        0,
+        int(CONFIG["gap"]),
+    )
+
+    if not covers:
+        return canvas
+
+    x = gap
+    y = gap
+
+    row_height = 0
+    cover_index = 0
+
+    while y < canvas_height:
+
+        if (
+            cover_index >= len(covers)
+            and not CONFIG["repeat_covers"]
+        ):
+            break
+
+        # ----------------------------------------------------
+        # Start a new sequence when necessary.
+        # ----------------------------------------------------
+
+        if cover_index >= len(covers):
+
+            if not CONFIG["repeat_covers"]:
+                break
+
+            cover_index = 0
+
+            if CONFIG["shuffle"]:
+                rng.shuffle(covers)
+
+        item = covers[cover_index]
+
+        img = item["image"]
+
+        w, h = img.size
+
+        # ----------------------------------------------------
+        # Does this cover fit in the current row?
+        # ----------------------------------------------------
+
+        if (
+            x != gap
+            and x + w > canvas_width - gap
+        ):
+
+            x = gap
+
+            y += (
+                row_height
+                + gap
+            )
+
+            row_height = 0
+
+            if y >= canvas_height:
+                break
+
+            # Now use this cover on the new row.
+
+        # ----------------------------------------------------
+        # If a single cover is wider than the canvas, place it anyway instead of looping forever.
+        # ----------------------------------------------------
+
+        if x == gap and w > canvas_width:
+            paste_x = 0
+        else:
+            paste_x = int(x)
+
+        # ----------------------------------------------------
+        # Paste
+        # ----------------------------------------------------
+
+        canvas.paste(
+            img,
+            (
+                paste_x,
+                int(y),
+            ),
+        )
+
+        x += w + gap
+
+        row_height = max(
+            row_height,
+            h,
+        )
+
+        cover_index += 1
+
+    return canvas
+
+
+# ============================================================
+# VERTICAL LAYOUT
+# ============================================================
+
+def make_vertical_layout(
+    canvas,
+    covers,
+    rng,
+):
+    """
+    Build a normal vertical-column collage.
+    """
+
+    canvas_width, canvas_height = (
+        canvas.size
+    )
+
+    gap = max(
+        0,
+        int(CONFIG["gap"]),
+    )
+
+    if not covers:
+        return canvas
+
+    x = gap
+    y = gap
+
+    column_width = 0
+    cover_index = 0
+
+    while x < canvas_width:
+
+        if (
+            cover_index >= len(covers)
+            and not CONFIG["repeat_covers"]
+        ):
+            break
+
+        if cover_index >= len(covers):
+
+            if not CONFIG["repeat_covers"]:
+                break
+
+            cover_index = 0
+
+            if CONFIG["shuffle"]:
+                rng.shuffle(covers)
+
+        item = covers[cover_index]
+
+        img = item["image"]
+
+        w, h = img.size
+
+        # ----------------------------------------------------
+        # Start a new column.
+        # ----------------------------------------------------
+
+        if (
+            y != gap
+            and y + h > canvas_height - gap
+        ):
+
+            y = gap
+
+            x += (
+                column_width
+                + gap
+            )
+
+            column_width = 0
+
+            if x >= canvas_width:
+                break
+
+        # ----------------------------------------------------
+        # Place cover.
+        # ----------------------------------------------------
+
+        if y == gap and h > canvas_height:
+            paste_y = 0
+        else:
+            paste_y = int(y)
+
+        canvas.paste(
+            img,
+            (
+                int(x),
+                paste_y,
+            ),
+        )
+
+        y += h + gap
+
+        column_width = max(
+            column_width,
+            w,
+        )
+
+        cover_index += 1
+
+    return canvas
+
+
+# ============================================================
+# BUILD INTERMEDIATE COLLAGE
+# ============================================================
+
+def build_intermediate_collage(
+    covers,
+    rng,
+):
+    """
+    Create the oversized unrotated collage.
+    """
+
+    intermediate_width, intermediate_height = (
+        calculate_intermediate_size()
+    )
+
+    print(
+        "Intermediate canvas: "
+        f"{intermediate_width} x "
+        f"{intermediate_height}"
+    )
 
     canvas = Image.new(
         "RGB",
-        (CONFIG["width"], CONFIG["height"]),
+        (
+            intermediate_width,
+            intermediate_height,
+        ),
         CONFIG["background"],
     )
 
-    placements = make_layout(images)
+    direction = CONFIG[
+        "layout_direction"
+    ]
 
-    # Paste only the visible portion. This keeps memory usage reasonable.
-    mask_cache = {}
+    if direction == "horizontal":
 
-    for img, x, y in placements:
-        if x >= CONFIG["width"] or y >= CONFIG["height"]:
-            continue
-        if x + img.width <= 0 or y + img.height <= 0:
-            continue
+        canvas = make_horizontal_layout(
+            canvas,
+            covers,
+            rng,
+        )
 
-        left = max(0, int(-x))
-        top = max(0, int(-y))
-        right = min(img.width, CONFIG["width"] - int(x))
-        bottom = min(img.height, CONFIG["height"] - int(y))
+    elif direction == "vertical":
 
-        if right <= left or bottom <= top:
-            continue
+        canvas = make_vertical_layout(
+            canvas,
+            covers,
+            rng,
+        )
 
-        crop = img.crop((left, top, right, bottom))
+    else:
 
-        key = crop.size
-        if key not in mask_cache:
-            mask_cache[key] = rounded_mask(key, radius=8)
-        mask = mask_cache[key]
+        raise ValueError(
+            "layout_direction must be "
+            "'horizontal' or 'vertical'"
+        )
 
-        canvas.paste(crop, (max(0, int(x)), max(0, int(y))), mask)
+    return canvas
 
-    canvas.save(OUTPUT, "PNG", optimize=True)
-    print(f"Created: {OUTPUT}")
-    print(f"Size: {CONFIG['width']} x {CONFIG['height']}")
-    print(f"Covers used: {len(images)}")
-    print(f"Direction: {CONFIG['direction']}")
-    print(f"Gap: {CONFIG['gap']} px")
-    print(f"Mode: {CONFIG['cover_mode']}")
-    print(f"Darkening: {CONFIG['darkening']}")
+
+# ============================================================
+# ROTATE WHOLE COLLAGE
+# ============================================================
+
+def rotate_whole_collage(img):
+    """
+    Rotate the entire intermediate collage.
+
+    expand=True ensures that the rotated image is not
+    clipped.
+    """
+
+    angle = get_rotation_angle()
+
+    if abs(angle) < 0.0001:
+        return img
+
+    print(
+        f"Rotating whole collage by "
+        f"{angle:.2f} degrees..."
+    )
+
+    return img.rotate(
+        angle,
+        resample=Image.Resampling.BICUBIC,
+        expand=True,
+        fillcolor=CONFIG["background"],
+    )
+
+
+# ============================================================
+# FINAL CROP
+# ============================================================
+
+def crop_to_output(img):
+    """
+    Crop the center of the rotated collage to the requested
+    final output dimensions.
+    """
+
+    output_width = CONFIG["width"]
+    output_height = CONFIG["height"]
+
+    if (
+        img.width < output_width
+        or img.height < output_height
+    ):
+        raise RuntimeError(
+            "Rotated collage is smaller than "
+            "the requested output size. "
+            f"Rotated: {img.size}, "
+            f"required: "
+            f"{output_width}x{output_height}"
+        )
+
+    left = (
+        img.width - output_width
+    ) // 2
+
+    top = (
+        img.height - output_height
+    ) // 2
+
+    right = (
+        left + output_width
+    )
+
+    bottom = (
+        top + output_height
+    )
+
+    return img.crop(
+        (
+            left,
+            top,
+            right,
+            bottom,
+        )
+    )
+
+
+# ============================================================
+# MAIN
+# ============================================================
+
+def main():
+
+    print("=" * 64)
+    print("Game Cover Wallpaper Generator")
+    print("=" * 64)
+
+    print()
+
+    print(
+        f"Final output:    "
+        f"{CONFIG['width']} x "
+        f"{CONFIG['height']}"
+    )
+
+    print(
+        f"Base layout:     "
+        f"{CONFIG['layout_direction']}"
+    )
+
+    print(
+        f"Whole rotation:  "
+        f"{get_rotation_angle():.2f}°"
+    )
+
+    print(
+        f"Gap:             "
+        f"{CONFIG['gap']} px"
+    )
+
+    print(
+        f"Cover height:    "
+        f"{CONFIG['cover_height']} px"
+    )
+
+    print(
+        f"Cover mode:      "
+        f"{CONFIG['cover_mode']}"
+    )
+
+    print(
+        f"Repeat covers:   "
+        f"{CONFIG['repeat_covers']}"
+    )
+
+    print(
+        f"Cover darkening: "
+        f"{CONFIG['cover_darkening']} "
+        f"({CONFIG['cover_darkening_strength']})"
+    )
+
+    print(
+        f"Final darkening: "
+        f"{CONFIG['final_darkening']} "
+        f"({CONFIG['final_darkening_strength']})"
+    )
+
+    print()
+
+    # --------------------------------------------------------
+    # Random generator
+    # --------------------------------------------------------
+
+    rng = random.Random(
+        CONFIG["random_seed"]
+    )
+
+    # --------------------------------------------------------
+    # Load cover file list
+    # --------------------------------------------------------
+
+    files = get_cover_files()
+
+    print(
+        f"Found {len(files)} cover files."
+    )
+
+    if CONFIG["shuffle"]:
+        rng.shuffle(files)
+
+    # --------------------------------------------------------
+    # Prepare covers
+    # --------------------------------------------------------
+
+    covers = prepare_all_covers(
+        files,
+        rng,
+    )
+
+    if not covers:
+        raise RuntimeError(
+            "No covers could be processed."
+        )
+
+    print(
+        f"Processed {len(covers)} covers."
+    )
+
+    print()
+
+    # --------------------------------------------------------
+    # Build oversized normal collage
+    # --------------------------------------------------------
+
+    intermediate = (
+        build_intermediate_collage(
+            covers,
+            rng,
+        )
+    )
+
+    # --------------------------------------------------------
+    # Rotate entire collage
+    # --------------------------------------------------------
+
+    rotated = rotate_whole_collage(
+        intermediate
+    )
+
+    print(
+        f"Rotated canvas:  "
+        f"{rotated.width} x "
+        f"{rotated.height}"
+    )
+
+    # --------------------------------------------------------
+    # Crop to final output
+    # --------------------------------------------------------
+
+    final_image = crop_to_output(
+        rotated
+    )
+
+    print(
+        f"Final crop:      "
+        f"{final_image.width} x "
+        f"{final_image.height}"
+    )
+
+    # --------------------------------------------------------
+    # Final darkening
+    # --------------------------------------------------------
+
+    final_image = apply_darkening(
+        final_image,
+        CONFIG["final_darkening"],
+        CONFIG["final_darkening_strength"],
+    )
+
+    # --------------------------------------------------------
+    # Save
+    # --------------------------------------------------------
+
+    final_image.save(
+        OUTPUT_PATH,
+        quality=95,
+    )
+
+    print()
+    print("=" * 64)
+    print("Done!")
+    print("=" * 64)
+    print()
+    print(
+        f"Saved to:\n{OUTPUT_PATH}"
+    )
+    print()
+
 
 if __name__ == "__main__":
-    create_wallpaper()
+    main()
