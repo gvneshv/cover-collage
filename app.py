@@ -167,6 +167,15 @@ def user_data_dir() -> Path:
     else:
         base_dir = Path(os.environ.get("XDG_DATA_HOME", Path.home() / ".local" / "share"))
     return base_dir / "cover-collage"
+
+
+def migrate_legacy_user_data(data_dir: Path) -> None:
+    """Move saved files from the previous application folder when needed."""
+    legacy_dir = data_dir.parent / "Game Cover Wallpaper"
+    if not data_dir.exists() and legacy_dir.is_dir():
+        legacy_dir.rename(data_dir)
+
+
 def parse_game_list(value: str) -> list[str]:
     """Return unique non-empty game titles from the editor contents."""
     games = []
@@ -218,6 +227,7 @@ class WallpaperApp:
     def __init__(self, root: tk.Tk):
         self.root = root
         self.data_dir = user_data_dir()
+        migrate_legacy_user_data(self.data_dir)
         self.covers_dir = self.data_dir / "covers"
         self.games_file = self.data_dir / "games.txt"
         self.settings_file = self.data_dir / "settings.json"

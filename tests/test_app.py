@@ -92,6 +92,19 @@ class DesktopAppHelpersTests(unittest.TestCase):
             self.assertEqual(instance.games_file.read_text(encoding="utf-8"), "Portal 2\n")
             self.assertIn('"language": "en"', instance.settings_file.read_text(encoding="utf-8"))
 
+    def test_migrate_legacy_user_data_when_new_directory_is_missing(self):
+        with tempfile.TemporaryDirectory() as directory:
+            base_dir = Path(directory)
+            legacy_dir = base_dir / "Game Cover Wallpaper"
+            legacy_dir.mkdir()
+            (legacy_dir / "games.txt").write_text("Portal 2\n", encoding="utf-8")
+            new_dir = base_dir / "cover-collage"
+
+            app.migrate_legacy_user_data(new_dir)
+
+            self.assertFalse(legacy_dir.exists())
+            self.assertEqual((new_dir / "games.txt").read_text(encoding="utf-8"), "Portal 2\n")
+
 
 if __name__ == "__main__":
     unittest.main()
