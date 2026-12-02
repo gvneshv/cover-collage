@@ -953,10 +953,66 @@ def crop_to_output(img):
 # MAIN
 # ============================================================
 
-def main():
-    """Generate a wallpaper using the selected input directory and options."""
+def generate_wallpaper(covers_dir=None, output_path=None, options=None, progress_callback=None):
+    """Build a wallpaper from local covers and save it to the requested path."""
     global COVERS_DIR, OUTPUT_PATH
 
+    if covers_dir is not None:
+        COVERS_DIR = Path(covers_dir).resolve()
+    if output_path is not None:
+        OUTPUT_PATH = Path(output_path).resolve()
+    if options:
+        CONFIG.update(options)
+
+    if CONFIG["width"] < 1 or CONFIG["height"] < 1:
+        raise ValueError("Output width and height must be positive.")
+
+    def report(message):
+        print(message)
+        if progress_callback:
+            progress_callback(message)
+
+    print("=" * 64)
+    print("Game Cover Wallpaper Generator")
+    print("=" * 64)
+    print(f"Final output:    {CONFIG['width']} x {CONFIG['height']}")
+    print(f"Base layout:     {CONFIG['layout_direction']}")
+    print(f"Whole rotation:  {get_rotation_angle():.2f}°")
+    print(f"Gap:             {CONFIG['gap']} px")
+    print(f"Cover height:    {CONFIG['cover_height']} px")
+    print(f"Cover mode:      {CONFIG['cover_mode']}")
+    print(f"Repeat covers:   {CONFIG['repeat_covers']}")
+    print(f"Cover darkening: {CONFIG['cover_darkening']} ({CONFIG['cover_darkening_strength']})")
+    print(f"Final darkening: {CONFIG['final_darkening']} ({CONFIG['final_darkening_strength']})")
+
+    rng = random.Random(CONFIG["random_seed"])
+    files = get_cover_files()
+    report(f"Found {len(files)} cover files.")
+    if CONFIG["shuffle"]:
+        rng.shuffle(files)
+
+    covers = prepare_all_covers(files, rng)
+    if not covers:
+        raise RuntimeError("No covers could be processed.")
+    report(f"Processed {len(covers)} covers.")
+
+    intermediate = build_intermediate_collage(covers, rng)
+    rotated = rotate_whole_collage(intermediate)
+    final_image = crop_to_output(rotated)
+    final_image = apply_darkening(
+        final_image,
+        CONFIG["final_darkening"],
+        CONFIG["final_darkening_strength"],
+    )
+
+    OUTPUT_PATH.parent.mkdir(parents=True, exist_ok=True)
+    final_image.save(OUTPUT_PATH)
+    report(f"Saved wallpaper to {OUTPUT_PATH}")
+    return OUTPUT_PATH
+
+
+def main():
+    """Parse command-line options and generate a wallpaper."""
     parser = argparse.ArgumentParser(description="Create a wallpaper from local game cover images.")
     parser.add_argument("--covers", type=Path, default=COVERS_DIR, help="Directory containing cover images.")
     parser.add_argument("--output", type=Path, default=OUTPUT_PATH, help="Path for the generated wallpaper.")
@@ -967,183 +1023,35 @@ def main():
     parser.add_argument("--cover-height", type=int, default=CONFIG["cover_height"], help="Cover height in pixels.")
     parser.add_argument("--gap", type=int, default=CONFIG["gap"], help="Space between covers in pixels.")
     parser.add_argument("--seed", type=int, default=CONFIG["random_seed"], help="Seed used for repeatable placement.")
+    parser.add_argument("--cover-darkening", choices=("none", "uniform", "edge", "corners"), default=CONFIG["cover_darkening"])
+    parser.add_argument("--cover-darkening-strength", type=float, default=CONFIG["cover_darkening_strength"])
+    parser.add_argument("--final-darkening", choices=("none", "uniform", "edge", "corners"), default=CONFIG["final_darkening"])
+    parser.add_argument("--final-darkening-strength", type=float, default=CONFIG["final_darkening_strength"])
+    parser.add_argument("--corner-radius", type=float, default=CONFIG["corner_radius"])
     args = parser.parse_args()
 
     if args.width < 1 or args.height < 1 or args.cover_height < 1 or args.gap < 0:
         parser.error("width, height, and cover-height must be positive, and gap cannot be negative")
+    if not 0 <= args.cover_darkening_strength <= 1 or not 0 <= args.final_darkening_strength <= 1:
+        parser.error("darkening strengths must be between 0 and 1")
+    if args.corner_radius <= 0:
+        parser.error("corner-radius must be positive")
 
-    COVERS_DIR = args.covers.resolve()
-    OUTPUT_PATH = args.output.resolve()
-    CONFIG["width"] = args.width
-    CONFIG["height"] = args.height
-    CONFIG["layout_direction"] = args.layout
-    CONFIG["rotation_angle"] = args.rotation
-    CONFIG["cover_height"] = args.cover_height
-    CONFIG["gap"] = args.gap
-    CONFIG["random_seed"] = args.seed
-
-    print("=" * 64)
-    print("Game Cover Wallpaper Generator")
-    print("=" * 64)
-
-    print()
-
-    print(
-        f"Final output:    "
-        f"{CONFIG['width']} x "
-        f"{CONFIG['height']}"
-    )
-
-    print(
-        f"Base layout:     "
-        f"{CONFIG['layout_direction']}"
-    )
-
-    print(
-        f"Whole rotation:  "
-        f"{get_rotation_angle():.2f}°"
-    )
-
-    print(
-        f"Gap:             "
-        f"{CONFIG['gap']} px"
-    )
-
-    print(
-        f"Cover height:    "
-        f"{CONFIG['cover_height']} px"
-    )
-
-    print(
-        f"Cover mode:      "
-        f"{CONFIG['cover_mode']}"
-    )
-
-    print(
-        f"Repeat covers:   "
-        f"{CONFIG['repeat_covers']}"
-    )
-
-    print(
-        f"Cover darkening: "
-        f"{CONFIG['cover_darkening']} "
-        f"({CONFIG['cover_darkening_strength']})"
-    )
-
-    print(
-        f"Final darkening: "
-        f"{CONFIG['final_darkening']} "
-        f"({CONFIG['final_darkening_strength']})"
-    )
-
-    print()
-
-    # --------------------------------------------------------
-    # Random generator
-    # --------------------------------------------------------
-
-    rng = random.Random(
-        CONFIG["random_seed"]
-    )
-
-    # --------------------------------------------------------
-    # Load cover file list
-    # --------------------------------------------------------
-
-    files = get_cover_files()
-
-    print(
-        f"Found {len(files)} cover files."
-    )
-
-    if CONFIG["shuffle"]:
-        rng.shuffle(files)
-
-    # --------------------------------------------------------
-    # Prepare covers
-    # --------------------------------------------------------
-
-    covers = prepare_all_covers(
-        files,
-        rng,
-    )
-
-    if not covers:
-        raise RuntimeError(
-            "No covers could be processed."
-        )
-
-    print(
-        f"Processed {len(covers)} covers."
-    )
-
-    print()
-
-    # --------------------------------------------------------
-    # Build oversized normal collage
-    # --------------------------------------------------------
-
-    intermediate = (
-        build_intermediate_collage(
-            covers,
-            rng,
-        )
-    )
-
-    # --------------------------------------------------------
-    # Rotate entire collage
-    # --------------------------------------------------------
-
-    rotated = rotate_whole_collage(
-        intermediate
-    )
-
-    print(
-        f"Rotated canvas:  "
-        f"{rotated.width} x "
-        f"{rotated.height}"
-    )
-
-    # --------------------------------------------------------
-    # Crop to final output
-    # --------------------------------------------------------
-
-    final_image = crop_to_output(
-        rotated
-    )
-
-    print(
-        f"Final crop:      "
-        f"{final_image.width} x "
-        f"{final_image.height}"
-    )
-
-    # --------------------------------------------------------
-    # Final darkening
-    # --------------------------------------------------------
-
-    final_image = apply_darkening(
-        final_image,
-        CONFIG["final_darkening"],
-        CONFIG["final_darkening_strength"],
-    )
-
-    # --------------------------------------------------------
-    # Save
-    # --------------------------------------------------------
-
-    OUTPUT_PATH.parent.mkdir(parents=True, exist_ok=True)
-    final_image.save(OUTPUT_PATH)
-
-    print()
-    print("=" * 64)
-    print("Done!")
-    print("=" * 64)
-    print()
-    print(
-        f"Saved to:\n{OUTPUT_PATH}"
-    )
-    print()
+    options = {
+        "width": args.width,
+        "height": args.height,
+        "layout_direction": args.layout,
+        "rotation_angle": args.rotation,
+        "cover_height": args.cover_height,
+        "gap": args.gap,
+        "random_seed": args.seed,
+        "cover_darkening": args.cover_darkening,
+        "cover_darkening_strength": args.cover_darkening_strength,
+        "final_darkening": args.final_darkening,
+        "final_darkening_strength": args.final_darkening_strength,
+        "corner_radius": args.corner_radius,
+    }
+    generate_wallpaper(args.covers, args.output, options)
 
 
 if __name__ == "__main__":

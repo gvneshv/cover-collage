@@ -243,7 +243,7 @@ def cover_url(appid: int) -> str:
     # Steam's library vertical image is convenient for a collage.
     return f"https://cdn.cloudflare.steamstatic.com/steam/apps/{appid}/library_600x900_2x.jpg"
 
-def download_one(game_name: str) -> tuple[str, str, str]:
+def download_one(game_name: str, covers_dir: Path | None = None) -> tuple[str, str, str]:
     try:
         result = search_steam(game_name)
         if not result:
@@ -254,22 +254,51 @@ def download_one(game_name: str) -> tuple[str, str, str]:
         url = cover_url(appid)
 
         filename = f"{safe_filename(game_name)}.jpg"
-        target = COVERS_DIR / filename
+        target = (covers_dir or COVERS_DIR) / filename
+
+        try:
+            relative_path = str(target.relative_to(BASE_DIR))
+        except ValueError:
+            relative_path = str(target)
 
         if target.exists() and target.stat().st_size > 10_000:
-            return game_name, "exists", str(target.relative_to(BASE_DIR))
+            return game_name, "exists", relative_path
 
         r = requests.get(url, headers=HEADERS, timeout=30)
         if r.status_code != 200 or len(r.content) < 10_000:
             return game_name, "cover_unavailable", url
 
         target.write_bytes(r.content)
-        return game_name, f"downloaded:{steam_name}", str(target.relative_to(BASE_DIR))
+        return game_name, f"downloaded:{steam_name}", relative_path
 
     except requests.RequestException as e:
         return game_name, f"network_error:{e.__class__.__name__}", ""
     except Exception as e:
         return game_name, f"error:{e.__class__.__name__}", ""
+
+
+def download_games(
+    games: list[str],
+    covers_dir: Path,
+    report_file: Path,
+    progress_callback=None,
+) -> list[tuple[str, str, str]]:
+    """Download covers for the supplied titles and write a CSV report."""
+    covers_dir.mkdir(parents=True, exist_ok=True)
+    rows = []
+    for index, game in enumerate(games, 1):
+        name, status, path = download_one(game, covers_dir)
+        rows.append((name, status, path))
+        if progress_callback:
+            progress_callback(index, len(games), name, status)
+        time.sleep(0.25)
+
+    report_file.parent.mkdir(parents=True, exist_ok=True)
+    with report_file.open("w", newline="", encoding="utf-8-sig") as report:
+        writer = csv.writer(report)
+        writer.writerow(["requested_game", "status", "file_or_url"])
+        writer.writerows(rows)
+    return rows
 
 def main() -> None:
     global COVERS_DIR, GAMES_FILE, REPORT_FILE
@@ -289,25 +318,13 @@ def main() -> None:
         parser.error(f"Game list not found: {GAMES_FILE}")
 
     games = load_games()
-    COVERS_DIR.mkdir(parents=True, exist_ok=True)
-
     print(f"Games in list: {len(games)}")
     print(f"Destination: {COVERS_DIR}")
     print()
 
-    rows = []
-    for i, game in enumerate(games, 1):
-        print(f"[{i:03}/{len(games):03}] {game} ... ", end="", flush=True)
-        name, status, path = download_one(game)
-        print(status)
-        rows.append((name, status, path))
-        time.sleep(0.25)
-
-    REPORT_FILE.parent.mkdir(parents=True, exist_ok=True)
-    with REPORT_FILE.open("w", newline="", encoding="utf-8-sig") as f:
-        writer = csv.writer(f)
-        writer.writerow(["requested_game", "status", "file_or_url"])
-        writer.writerows(rows)
+    def report_progress(index, total, game, status):
+        print(f"[{index:03}/{total:03}] {game} ... {status}")
+    rows = download_games(games, COVERS_DIR, REPORT_FILE, report_progress)
 
     downloaded = sum(s.startswith("downloaded:") for _, s, _ in rows)
     existing = sum(s == "exists" for _, s, _ in rows)

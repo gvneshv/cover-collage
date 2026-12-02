@@ -38,6 +38,23 @@ class DownloadCoversTests(unittest.TestCase):
 
         self.assertIsNone(download_covers.search_steam("Portal 2"))
 
+    @patch("download_covers.time.sleep")
+    @patch("download_covers.download_one")
+    def test_download_games_writes_report_and_reports_progress(self, download_one, sleep):
+        download_one.return_value = ("Doom", "not_found", "")
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            progress = []
+            rows = download_covers.download_games(
+                ["Doom"],
+                root / "covers",
+                root / "report.csv",
+                lambda *values: progress.append(values),
+            )
+            self.assertEqual(rows, [("Doom", "not_found", "")])
+            self.assertTrue((root / "report.csv").exists())
+            self.assertEqual(progress, [(1, 1, "Doom", "not_found")])
+
 
 if __name__ == "__main__":
     unittest.main()

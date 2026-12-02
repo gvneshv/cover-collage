@@ -75,6 +75,35 @@ class WallpaperTests(unittest.TestCase):
             with Image.open(output) as result:
                 self.assertEqual(result.size, (64, 36))
 
+    def test_generate_wallpaper_accepts_paths_and_options(self):
+        previous_config = make_wallpaper.CONFIG.copy()
+        previous_covers_dir = make_wallpaper.COVERS_DIR
+        previous_output_path = make_wallpaper.OUTPUT_PATH
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            covers_dir = root / "covers"
+            covers_dir.mkdir()
+            Image.new("RGB", (30, 45), "green").save(covers_dir / "cover.png")
+            output = root / "wallpaper.png"
+            messages = []
+            try:
+                result = make_wallpaper.generate_wallpaper(
+                    covers_dir,
+                    output,
+                    {"width": 64, "height": 36, "rotation_angle": 0, "cover_height": 12},
+                    messages.append,
+                )
+            finally:
+                make_wallpaper.CONFIG.clear()
+                make_wallpaper.CONFIG.update(previous_config)
+                make_wallpaper.COVERS_DIR = previous_covers_dir
+                make_wallpaper.OUTPUT_PATH = previous_output_path
+
+            self.assertEqual(result, output.resolve())
+            self.assertIn("Saved wallpaper", messages[-1])
+            with Image.open(result) as image:
+                self.assertEqual(image.size, (64, 36))
+
 
 if __name__ == "__main__":
     unittest.main()
