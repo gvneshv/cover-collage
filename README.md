@@ -1,83 +1,130 @@
 # Game Cover Wallpaper
 
-Невеликий Python-проєкт, який допомагає створити шпалери-колаж із зображень обкладинок, що вже є на комп'ютері. За бажанням окремий скрипт шукає обкладинки в Steam. У репозиторії немає завантажених обкладинок або готового колажу.
+**Create a wallpaper collage from game cover images you already have.** This small Python project can also search Steam for matching cover images. Downloaded artwork and generated wallpapers stay on your computer and are not included in this repository.
 
-## Що робить програма
+[Українська версія README](README.uk.md)
 
-- `download_covers.py` шукає назви ігор у публічному пошуку Steam, завантажує доступні вертикальні зображення та створює CSV-звіт.
-- `make_wallpaper.py` розкладає локальні зображення у колаж, повертає його, кадрує до потрібного розміру й зберігає результат.
+## What it does today
 
-Пошук у Steam потребує доступу до інтернету. Генератор колажу працює з файлами на комп'ютері й не завантажує зображення самостійно.
+- `download_covers.py` searches Steam's public store search for each game title, downloads an available vertical cover image, and writes a CSV report. It requires an internet connection. No API key is needed.
+- `make_wallpaper.py` reads local JPG, PNG, or WebP images, arranges them into rows or columns, rotates and crops the collage, and saves the result as an image.
 
-## Запуск на Windows
+The scripts run separately. The downloader does not guarantee a result for every title. It only accepts a normalized exact title match to avoid silently downloading the wrong game's cover.
 
-1. Встановіть Python 3.10 або новіший із [python.org](https://www.python.org/downloads/). Під час встановлення позначте **Add Python to PATH**.
-2. На сторінці репозиторію GitHub натисніть **Code**, потім **Download ZIP**. Розпакуйте ZIP у звичайну папку. Якщо ви вже користуєтеся Git, натомість виконайте `git clone https://github.com/USERNAME/REPOSITORY.git` у PowerShell.
-3. Відкрийте PowerShell у розпакованій папці. У Провіднику Windows це можна зробити через адресний рядок: введіть `powershell` і натисніть Enter.
-4. Створіть окреме середовище Python і встановіть залежності:
+## Quick start on Windows
 
-   ```powershell
-   py -m venv .venv
-   .\.venv\Scripts\Activate.ps1
-   python -m pip install -r requirements.txt
-   ```
+### 1. Download the project
 
-   Якщо PowerShell забороняє активацію середовища, запускайте Python напряму через `\.venv\Scripts\python.exe`. Наприклад: `\.venv\Scripts\python.exe -m pip install -r requirements.txt`.
-
-5. Скопіюйте приклад списку ігор у файл, який програма використовує локально:
-
-   ```powershell
-   Copy-Item games.example.txt games.txt
-   ```
-
-   Відкрийте `games.txt` у Блокноті. Залиште по одній назві гри на рядок і збережіть файл.
-
-6. За бажанням завантажте обкладинки:
-
-   ```powershell
-   python download_covers.py
-   ```
-
-   Файли з'являться у `covers`, а результат пошуку - у `download_report.csv`. Не для кожної гри Steam знайде точний збіг або обкладинку.
-
-7. Створіть шпалеру:
-
-   ```powershell
-   python make_wallpaper.py
-   ```
-
-   Готовий файл за замовчуванням збережеться як `wallpaper.png` у папці проєкту.
-
-Якщо у вас уже є обкладинки, покладіть JPG, PNG або WebP файли у папку `covers` і перейдіть до кроку 7.
-
-## Параметри командного рядка
-
-Скрипт завантаження дозволяє задати власні шляхи:
+On the GitHub repository page, choose **Code**, then **Download ZIP**. Extract the ZIP into a folder. If you already use Git, open PowerShell where you want the project and run:
 
 ```powershell
+git clone https://github.com/USERNAME/REPOSITORY.git
+cd REPOSITORY
+```
+
+Replace the example URL and folder name with the values shown on the repository's GitHub page.
+
+### 2. Install Python dependencies
+
+Install Python 3.10 or newer from [python.org](https://www.python.org/downloads/). During setup, enable **Add Python to PATH**. Then open PowerShell in the project folder. In File Explorer, you can open the folder, select its address bar, type `powershell`, and press Enter.
+
+Create a private Python environment for this project and install its dependencies:
+
+```powershell
+py -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+```
+
+If PowerShell blocks environment activation, run the environment's Python directly:
+
+```powershell
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+```
+
+Use that same executable in place of `python` in the commands below.
+
+### 3. Prepare your game list
+
+Copy the example list to a local file:
+
+```powershell
+Copy-Item games.example.txt games.txt
+```
+
+Open `games.txt` in Notepad. Put one game title on each line, then save the file. The personal list is ignored by Git and will remain local.
+
+### 4. Download covers (optional)
+
+```powershell
+python download_covers.py
+```
+
+Downloaded images go into `covers/`. The search report is written to `download_report.csv`. Steam may not have an exact match or a suitable cover for every title.
+
+You can skip this step and put your own JPG, PNG, or WebP images into `covers/` instead.
+
+### 5. Create the wallpaper
+
+```powershell
+python make_wallpaper.py
+```
+
+The generated image is saved as `wallpaper.png` in the project folder. The script uses the settings near the top of `make_wallpaper.py` unless you override its command-line options.
+
+## Linux and macOS
+
+The scripts use Python and Pillow, so the command-line tools can also be run on Linux and macOS. Install Python 3.10 or newer, then open a terminal in the project folder and run:
+
+```sh
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+cp games.example.txt games.txt
+python download_covers.py
+python make_wallpaper.py
+```
+
+The download step is optional if you already have images in `covers/`.
+
+## Command-line options
+
+Set custom paths for the downloader:
+
+```sh
 python download_covers.py --games games.txt --covers covers --report download_report.csv
 ```
 
-Генератор приймає папку із зображеннями, шлях результату, розміри та параметри розкладки:
+Set the input folder, output path, dimensions, layout, rotation, cover height, gap, and random seed for the generator:
 
-```powershell
+```sh
 python make_wallpaper.py --covers covers --output output/my-wallpaper.png --width 2560 --height 1440 --layout vertical --rotation 0 --cover-height 240 --gap 8 --seed 7
 ```
 
-Запустіть `python make_wallpaper.py --help` або `python download_covers.py --help`, щоб переглянути всі параметри. Кожен наступний запуск із тими самими файлами та значенням `--seed` використовує той самий порядок розкладки.
+Run either command with `--help` to see its available options. The same input files and seed produce the same cover order.
 
-## Тести
+## Tests
 
-Тести не звертаються до Steam і створюють тимчасові зображення:
+The tests do not contact Steam. They use mocked search responses and temporary images:
 
-```powershell
+```sh
 python -m unittest discover -s tests -v
 ```
 
-## Права на зображення та марки
+GitHub Actions runs this test suite on pushes and pull requests.
 
-Цей проєкт містить лише код і короткий приклад назв ігор. Обкладинки, ігрові зображення, назви, логотипи та торговельні марки належать їхнім відповідним правовласникам. Ліцензія цього проєкту не надає прав на них. Перед завантаженням, використанням або поширенням зображень перевіряйте права та умови джерела. Відповідальність за локально використані матеріали лежить на користувачі.
+## Project direction
 
-## Ліцензія коду
+The current project is a pair of command-line scripts. The planned next stage is a desktop interface where people can choose a source folder, enter game titles, adjust collage settings, preview the result, and save it to a chosen location.
 
-Код поширюється за власною некомерційною ліцензією з обов'язковим зазначенням автора та посиланням на проєкт. Передбачено поширення похідних проєктів на тих самих умовах. Повний текст міститься у файлі [LICENSE](LICENSE). Це не стандартна ліцензія MIT чи BSD. Через обмеження на комерційне використання та обов'язок зберігати ті самі умови коректніше називати проєкт source-available, а не відкритим програмним забезпеченням.
+The longer-term goal is to distribute app bundles for Windows, Linux, and macOS so people do not have to install Python or project dependencies by hand. Packaging, signing, and platform permission prompts have not been implemented yet. A finished app should explain what it downloads, where it stores files, and why the operating system may display a security or permission prompt.
+
+Movie artwork could be considered later as another type of input. The current downloader and example list are for games only.
+
+## Artwork and trademarks
+
+This repository contains project code and a short example list of game titles. Cover art, other game imagery, titles, logos, and trademarks belong to their respective rights holders. This project's license does not grant rights to those materials. Check the applicable rights and source terms before downloading, using, or sharing artwork. Users are responsible for the material they choose to use.
+
+## Code license
+
+The code is covered by the custom non-commercial attribution license in [LICENSE](LICENSE). It requires crediting the author, linking to the project, and keeping the same terms when redistributing derivatives. This is a source-available license, not a standard open-source license.
