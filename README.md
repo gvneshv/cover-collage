@@ -14,7 +14,7 @@ Choose your system: [Windows](#windows) | [Linux](#linux) | [macOS source setup]
 
 The desktop interface supports English and Ukrainian, plus light and dark themes. It remembers the selected language, theme, game list, and wallpaper settings.
 
-Prebuilt test packages are available for [Windows x64](https://github.com/gvneshv/cover-collage/actions/workflows/build-app.yml) and [Linux x64](https://github.com/gvneshv/cover-collage/actions/workflows/build-app.yml). Open the latest successful build, then download the matching file from **Artifacts**. Extract the archive and launch `CoverCollageGenerator.exe` on Windows or `CoverCollageGenerator` on Linux. These test packages expire after 14 days. They are not published GitHub Releases.
+Prebuilt test packages are available for [Windows x64](https://github.com/gvneshv/cover-collage/actions/workflows/build-app.yml) and [Linux x64](https://github.com/gvneshv/cover-collage/actions/workflows/build-app.yml). Open the latest successful build and download the matching file from **Artifacts**. Extract the downloaded artifact first, then extract the Windows ZIP or Linux `.tar.gz` inside it. These test packages expire after 14 days. They are not published GitHub Releases.
 
 The app keeps its local data in `%LOCALAPPDATA%\cover-collage` on Windows, `~/Library/Application Support/cover-collage` on macOS, and `${XDG_DATA_HOME:-~/.local/share}/cover-collage` on Linux.
 
@@ -25,8 +25,8 @@ The downloader does not guarantee a result for every title. It only accepts a no
 ### Download and run the prebuilt app
 
 1. Open the [desktop build workflow](https://github.com/gvneshv/cover-collage/actions/workflows/build-app.yml) and select its latest successful run.
-2. Download `CoverCollageGenerator-windows-x64` from **Artifacts** and extract the ZIP file.
-3. Open `CoverCollageGenerator.exe`.
+2. Download `CoverCollageGenerator-windows-x64` from **Artifacts** and extract the downloaded artifact ZIP.
+3. Extract the `CoverCollageGenerator-windows-x64.zip` inside it, then open `CoverCollageGenerator.exe`.
 
 Windows may show a security warning because this test build is not signed. The app does not install itself. It saves its settings and downloaded covers in your user data folder.
 
@@ -70,8 +70,8 @@ The app opens with a short sample list. Edit it, optionally download covers, adj
 ### Download and run the prebuilt app
 
 1. Open the [desktop build workflow](https://github.com/gvneshv/cover-collage/actions/workflows/build-app.yml) and select its latest successful run.
-2. Download `CoverCollageGenerator-linux-x64` from **Artifacts** and extract the `.tar.gz` archive.
-3. Open the extracted folder and launch `CoverCollageGenerator`. If your file manager asks, confirm that the file can run as a program.
+2. Download `CoverCollageGenerator-linux-x64` from **Artifacts** and extract the downloaded artifact ZIP.
+3. Extract the `CoverCollageGenerator-linux-x64.tar.gz` inside it. Open the extracted folder and launch `CoverCollageGenerator`. If your file manager asks, confirm that the file can run as a program.
 
 The Linux build targets Ubuntu 24.04. Other distributions need a compatible `glibc` version and may require system libraries that are not bundled. The app does not install itself and keeps its data in your user data folder.
 

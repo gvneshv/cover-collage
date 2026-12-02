@@ -4,6 +4,10 @@ Notable changes to Cover Collage Generator are recorded here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- Clarify that downloaded Actions artifacts contain a separate platform archive.
+
 ## [0.1.0] - 2026-12-03
 
 ### Added

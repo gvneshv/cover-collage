@@ -23,8 +23,8 @@
 ### Завантажте й запустіть готову програму
 
 1. Відкрийте [workflow desktop-збірок](https://github.com/gvneshv/cover-collage/actions/workflows/build-app.yml) і виберіть останній успішний запуск.
-2. Завантажте `CoverCollageGenerator-windows-x64` у розділі **Artifacts** і розпакуйте ZIP-архів.
-3. Відкрийте `CoverCollageGenerator.exe`.
+2. Завантажте `CoverCollageGenerator-windows-x64` у розділі **Artifacts** і розпакуйте завантажений ZIP-архів.
+3. Розпакуйте файл `CoverCollageGenerator-windows-x64.zip`, який буде всередині, а потім відкрийте `CoverCollageGenerator.exe`.
 
 Windows може показати попередження безпеки, оскільки ця тестова збірка не підписана. Програма не встановлює себе в систему. Налаштування й завантажені обкладинки зберігаються у теці даних користувача.
 
@@ -68,8 +68,8 @@ python app.py
 ### Завантажте й запустіть готову програму
 
 1. Відкрийте [workflow desktop-збірок](https://github.com/gvneshv/cover-collage/actions/workflows/build-app.yml) і виберіть останній успішний запуск.
-2. Завантажте `CoverCollageGenerator-linux-x64` у розділі **Artifacts** і розпакуйте архів `.tar.gz`.
-3. Відкрийте розпаковану теку та запустіть `CoverCollageGenerator`. Якщо файловий менеджер запитає, дозвольте виконати файл як програму.
+2. Завантажте `CoverCollageGenerator-linux-x64` у розділі **Artifacts** і розпакуйте завантажений ZIP-архів.
+3. Розпакуйте файл `CoverCollageGenerator-linux-x64.tar.gz`, який буде всередині. Відкрийте отриману теку та запустіть `CoverCollageGenerator`. Якщо файловий менеджер запитає, дозвольте виконати файл як програму.
 
 Збірка Linux призначена для Ubuntu 24.04. В інших дистрибутивах потрібна сумісна версія `glibc` і можуть знадобитися системні бібліотеки, яких немає в архіві. Програма не встановлює себе в систему й зберігає дані у теці користувача.
 
