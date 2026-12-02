@@ -1,0 +1,54 @@
+name: Build desktop app
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            target: windows-x64
+          - os: ubuntu-24.04
+            target: linux-x64
+          - os: macos-15-intel
+            target: macos-x64
+          - os: macos-15
+            target: macos-arm64
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -r requirements-build.txt
+      - name: Build Windows or Linux executable
+        if: runner.os != 'macOS'
+        run: pyinstaller --noconfirm --clean --onefile --windowed --name GameCoverWallpaper app.py
+      - name: Build macOS app bundle
+        if: runner.os == 'macOS'
+        run: pyinstaller --noconfirm --clean --onedir --windowed --name GameCoverWallpaper app.py
+      - name: Package Windows executable
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: Compress-Archive -Path dist/GameCoverWallpaper.exe -DestinationPath GameCoverWallpaper-${{ matrix.target }}.zip
+      - name: Package Linux executable
+        if: runner.os == 'Linux'
+        run: tar -czf GameCoverWallpaper-${{ matrix.target }}.tar.gz -C dist GameCoverWallpaper
+      - name: Package macOS app bundle
+        if: runner.os == 'macOS'
+        run: ditto -c -k --sequesterRsrc --keepParent dist/GameCoverWallpaper.app GameCoverWallpaper-${{ matrix.target }}.zip
+      - uses: actions/upload-artifact@v7
+        with:
+          name: GameCoverWallpaper-${{ matrix.target }}
+          path: GameCoverWallpaper-${{ matrix.target }}.*
+          if-no-files-found: error
+          retention-days: 14
