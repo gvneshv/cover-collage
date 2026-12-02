@@ -8,6 +8,11 @@
 
 - `download_covers.py` searches Steam's public store search for each game title, downloads an available vertical cover image, and writes a CSV report. It requires an internet connection. No API key is needed.
 - `make_wallpaper.py` reads local JPG, PNG, or WebP images, arranges them into rows or columns, rotates and crops the collage, and saves the result as an image.
+- `app.py` provides a desktop interface for entering titles, downloading covers, setting up a collage, previewing the generated image, and choosing where to save it.
+
+The desktop interface supports English and Ukrainian, plus light and dark themes. It remembers the selected language, theme, game list, and wallpaper settings.
+
+The app keeps its local data in `%LOCALAPPDATA%\Game Cover Wallpaper` on Windows, `~/Library/Application Support/Game Cover Wallpaper` on macOS, and `${XDG_DATA_HOME:-~/.local/share}/Game Cover Wallpaper` on Linux.
 
 The scripts run separately. The downloader does not guarantee a result for every title. It only accepts a normalized exact title match to avoid silently downloading the wrong game's cover.
 
@@ -44,7 +49,15 @@ If PowerShell blocks environment activation, run the environment's Python direct
 
 Use that same executable in place of `python` in the commands below.
 
-### 3. Prepare your game list
+### 3. Open the desktop app
+
+```powershell
+python app.py
+```
+
+The app starts with a short sample list you can edit. It saves your game list and wallpaper settings in your user data folder, outside the project. Covers downloaded by the app are saved in a `covers` subfolder there.
+
+If you prefer the command-line tools, copy the example list to a local file:
 
 Copy the example list to a local file:
 
@@ -56,6 +69,8 @@ Open `games.txt` in Notepad. Put one game title on each line, then save the file
 
 ### 4. Download covers (optional)
 
+In the app, select **Download covers from Steam**. This needs an internet connection. You can also run the downloader in PowerShell:
+
 ```powershell
 python download_covers.py
 ```
@@ -66,6 +81,10 @@ You can skip this step and put your own JPG, PNG, or WebP images into `covers/` 
 
 ### 5. Create the wallpaper
 
+In the app, choose the cover folder, adjust the settings, set a destination, and select **Generate wallpaper**. A preview appears when generation is complete.
+
+To create a wallpaper from PowerShell instead, run:
+
 ```powershell
 python make_wallpaper.py
 ```
@@ -74,18 +93,21 @@ The generated image is saved as `wallpaper.png` in the project folder. The scrip
 
 ## Linux and macOS
 
-The scripts use Python and Pillow, so the command-line tools can also be run on Linux and macOS. Install Python 3.10 or newer, then open a terminal in the project folder and run:
+The scripts and desktop app can also run on Linux and macOS. Install Python 3.10 or newer, then open a terminal in the project folder and run:
 
 ```sh
 python3 -m venv .venv
 source .venv/bin/activate
 python -m pip install -r requirements.txt
 cp games.example.txt games.txt
+python app.py
 python download_covers.py
 python make_wallpaper.py
 ```
 
-The download step is optional if you already have images in `covers/`.
+On Linux, you may need to install your distribution's Tk package for the desktop window to open. For Debian or Ubuntu, this package is named `python3-tk`. The download step is optional if you already have images in `covers/`.
+
+The app keeps its list, settings, report, and downloaded covers in the operating system's user data folder. It does not modify the repository's example list.
 
 ## Command-line options
 
@@ -115,9 +137,11 @@ GitHub Actions runs this test suite on pushes and pull requests.
 
 ## Project direction
 
-The current project is a pair of command-line scripts. The planned next stage is a desktop interface where people can choose a source folder, enter game titles, adjust collage settings, preview the result, and save it to a chosen location.
+Running the source version requires Python and the listed dependencies to be installed manually. The downloadable desktop builds include the Python runtime and project dependencies.
 
-The longer-term goal is to distribute app bundles for Windows, Linux, and macOS so people do not have to install Python or project dependencies by hand. Packaging, signing, and platform permission prompts have not been implemented yet. A finished app should explain what it downloads, where it stores files, and why the operating system may display a security or permission prompt.
+The **Build desktop app** workflow can create downloadable packages for Windows x64, Linux x64, Intel Macs, and Apple Silicon Macs. Run it from the **Actions** tab or push a version tag such as `v0.1.0`. When the workflow finishes, download the package from that run's **Artifacts** section. These are unsigned developer builds, not published release installers. Windows or macOS may show a warning for an unsigned download. Linux builds require a compatible system `glibc` version and may need system libraries that are not bundled.
+
+The build workflow does not sign or notarize its packages and does not create a setup wizard. Future work should make signed releases easier to install and explain platform security prompts, file storage, and the optional Steam download step.
 
 Movie artwork could be considered later as another type of input. The current downloader and example list are for games only.
 
