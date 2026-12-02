@@ -4,6 +4,8 @@
 
 [Українська версія README](README.uk.md)
 
+Choose your system: [Windows](#windows) | [Linux](#linux) | [macOS](#macos)
+
 ## What it does today
 
 - `download_covers.py` searches Steam's public store search for each game title, downloads an available vertical cover image, and writes a CSV report. It requires an internet connection. No API key is needed.
@@ -14,20 +16,18 @@ The desktop interface supports English and Ukrainian, plus light and dark themes
 
 The app keeps its local data in `%LOCALAPPDATA%\cover-collage` on Windows, `~/Library/Application Support/cover-collage` on macOS, and `${XDG_DATA_HOME:-~/.local/share}/cover-collage` on Linux.
 
-The scripts run separately. The downloader does not guarantee a result for every title. It only accepts a normalized exact title match to avoid silently downloading the wrong game's cover.
+The downloader does not guarantee a result for every title. It only accepts a normalized exact title match to avoid silently downloading the wrong game's cover.
 
-## Quick start on Windows
+## Windows
 
 ### 1. Download the project
 
 On the GitHub repository page, choose **Code**, then **Download ZIP**. Extract the ZIP into a folder. If you already use Git, open PowerShell where you want the project and run:
 
 ```powershell
-git clone https://github.com/USERNAME/REPOSITORY.git
-cd REPOSITORY
+git clone https://github.com/gvneshv/cover-collage.git
+cd cover-collage
 ```
-
-Replace the example URL and folder name with the values shown on the repository's GitHub page.
 
 ### 2. Install Python dependencies
 
@@ -55,61 +55,57 @@ Use that same executable in place of `python` in the commands below.
 python app.py
 ```
 
-The app starts with a short sample list you can edit. It saves your game list and wallpaper settings in your user data folder, outside the project. Covers downloaded by the app are saved in a `covers` subfolder there.
+The app opens with a short sample list. Edit it, optionally download covers, adjust the collage, choose where to save it, and select **Generate wallpaper**. Your game list and settings are stored outside the project folder.
 
-If you prefer the command-line tools, copy the example list to a local file:
+## Linux
 
-Copy the example list to a local file:
+Install Python 3.10 or newer. On Ubuntu or Debian, install Tk support with:
 
-```powershell
-Copy-Item games.example.txt games.txt
+```sh
+sudo apt-get install python3-tk
 ```
 
-Open `games.txt` in Notepad. Put one game title on each line, then save the file. The personal list is ignored by Git and will remain local.
+Download and extract the ZIP from [GitHub](https://github.com/gvneshv/cover-collage), or clone the project:
 
-### 4. Download covers (optional)
-
-In the app, select **Download covers from Steam**. This needs an internet connection. You can also run the downloader in PowerShell:
-
-```powershell
-python download_covers.py
+```sh
+git clone https://github.com/gvneshv/cover-collage.git
+cd cover-collage
 ```
 
-Downloaded images go into `covers/`. The search report is written to `download_report.csv`. Steam may not have an exact match or a suitable cover for every title.
-
-You can skip this step and put your own JPG, PNG, or WebP images into `covers/` instead.
-
-### 5. Create the wallpaper
-
-In the app, choose the cover folder, adjust the settings, set a destination, and select **Generate wallpaper**. A preview appears when generation is complete.
-
-To create a wallpaper from PowerShell instead, run:
-
-```powershell
-python make_wallpaper.py
-```
-
-The generated image is saved as `wallpaper.png` in the project folder. The script uses the settings near the top of `make_wallpaper.py` unless you override its command-line options.
-
-## Linux and macOS
-
-The scripts and desktop app can also run on Linux and macOS. Install Python 3.10 or newer, then open a terminal in the project folder and run:
+In a terminal opened in the project folder, run:
 
 ```sh
 python3 -m venv .venv
 source .venv/bin/activate
 python -m pip install -r requirements.txt
-cp games.example.txt games.txt
 python app.py
-python download_covers.py
-python make_wallpaper.py
 ```
 
-On Linux, you may need to install your distribution's Tk package for the desktop window to open. For Debian or Ubuntu, this package is named `python3-tk`. The download step is optional if you already have images in `covers/`.
+Other Linux distributions may provide Tk as a separate package. Install it with your package manager if the app reports that Tk is unavailable.
 
-The app keeps its list, settings, report, and downloaded covers in the operating system's user data folder. It does not modify the repository's example list.
+The app keeps its list, settings, and downloaded covers in the operating system's user data folder.
 
-## Command-line options
+## macOS
+
+Install Python 3.10 or newer from [python.org](https://www.python.org/downloads/). Download and extract the ZIP from [GitHub](https://github.com/gvneshv/cover-collage), or clone it in Terminal:
+
+```sh
+git clone https://github.com/gvneshv/cover-collage.git
+cd cover-collage
+```
+
+Open Terminal in the project folder and run:
+
+```sh
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+python app.py
+```
+
+## Optional command-line tools
+
+The desktop app is the recommended way to download covers and generate a collage. The command-line tools are available for users who prefer a terminal.
 
 Set custom paths for the downloader:
 
