@@ -76,6 +76,21 @@ class DesktopAppHelpersTests(unittest.TestCase):
         self.assertEqual(app.THEME_PALETTES["dark"]["text"], "#d7d7d7")
         self.assertEqual(app.THEME_PALETTES["light"]["window_radius"], "16px")
 
+    def test_theme_styles_use_accent_for_primary_button_and_fixed_radii(self):
+        instance = app.WallpaperApp.__new__(app.WallpaperApp)
+        for theme in ("light", "dark"):
+            instance.theme = theme
+            colors = app.THEME_PALETTES[theme]
+
+            primary = instance._style_options("primary_button", colors)
+            normal = instance._style_options("button", colors)
+            combo = instance._style_options("combo", colors)
+
+            self.assertEqual(primary["fg_color"], colors["accent"])
+            self.assertEqual(primary["text_color"], colors["accent_text"])
+            self.assertEqual(normal["fg_color"], colors["button"])
+            self.assertEqual(combo["corner_radius"], 8)
+
     def test_save_local_files_recreates_missing_data_directory(self):
         class TextEditor:
             def get(self, *_args):

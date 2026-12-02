@@ -9,8 +9,9 @@ import sys
 import threading
 import tkinter as tk
 from pathlib import Path
-from tkinter import filedialog, messagebox, ttk
+from tkinter import filedialog, messagebox
 
+import customtkinter as ctk
 from PIL import Image, ImageTk
 
 import download_covers
@@ -254,7 +255,7 @@ def settings_from_values(values: dict[str, str | bool]) -> dict:
 class WallpaperApp:
     """Manage the window, local project files, and background tasks."""
 
-    def __init__(self, root: tk.Tk):
+    def __init__(self, root: ctk.CTk):
         self.root = root
         self.data_dir = user_data_dir()
         migrate_legacy_user_data(self.data_dir)
@@ -267,6 +268,7 @@ class WallpaperApp:
         self.photo = None
         self.buttons = []
         self.localized_widgets = []
+        self.styled_widgets = []
         self.choice_displays = {}
         self.choice_controls = {}
         self.choice_options = {}
@@ -316,43 +318,51 @@ class WallpaperApp:
 
     def _build_window(self):
         spacing = int(THEME_PALETTES[self.theme]["spacing"].removesuffix("px"))
-        body = ttk.Frame(self.root, padding=spacing)
-        body.pack(fill="both", expand=True)
+        body = ctk.CTkFrame(
+            self.root,
+            corner_radius=self._radius("window_radius"),
+            border_width=1,
+        )
+        self._style(body, "window")
+        body.pack(fill="both", expand=True, padx=spacing, pady=spacing)
         body.columnconfigure(0, weight=1, minsize=370)
         body.columnconfigure(1, weight=2)
         body.rowconfigure(0, weight=1)
 
-        controls = ttk.Frame(body)
+        controls = ctk.CTkFrame(body, fg_color="transparent")
         controls.grid(row=0, column=0, sticky="nsew", padx=(0, spacing))
-        preview = ttk.Frame(body)
+        preview = ctk.CTkFrame(body, fg_color="transparent")
         preview.grid(row=0, column=1, sticky="nsew")
         preview.columnconfigure(0, weight=1)
         preview.rowconfigure(0, weight=1)
 
-        preferences = ttk.Frame(controls)
+        preferences = ctk.CTkFrame(controls, fg_color="transparent")
         preferences.pack(fill="x", pady=(0, spacing))
         self._label(preferences, "language").pack(side="left")
-        self.language_combo = ttk.Combobox(
+        self.language_combo = ctk.CTkComboBox(
             preferences,
-            textvariable=self.language_display,
+            variable=self.language_display,
             values=("English", "Українська"),
             state="readonly",
-            width=12,
+            width=120,
         )
+        self._style(self.language_combo, "combo")
         self.language_combo.pack(side="left", padx=(4, 12))
         self._label(preferences, "theme").pack(side="left")
-        self.theme_combo = ttk.Combobox(
+        self.theme_combo = ctk.CTkComboBox(
             preferences,
-            textvariable=self.theme_display,
+            variable=self.theme_display,
             values=("Light", "Dark"),
             state="readonly",
-            width=9,
+            width=90,
         )
+        self._style(self.theme_combo, "combo")
         self.theme_combo.pack(side="left", padx=(4, 0))
 
         games_frame = self._labelframe(controls, "game_titles")
         games_frame.pack(fill="x", pady=(0, spacing))
-        self.games_text = tk.Text(games_frame, height=7, wrap="word", undo=True)
+        self.games_text = ctk.CTkTextbox(games_frame, height=126, wrap="word", undo=True)
+        self._style(self.games_text, "text")
         self.games_text.pack(fill="x")
         self._add_button(
             games_frame,
@@ -376,53 +386,62 @@ class WallpaperApp:
         self._setting_row(settings, "final_darkening", ("final_darkening",), choices=("none", "uniform", "edge", "corners"))
         self._setting_row(settings, "final_strength_radius", ("final_darkening_strength", "corner_radius"))
         self._setting_row(settings, "random_seed", ("random_seed",))
-        repeat = ttk.Checkbutton(settings, variable=self.values["repeat_covers"], style="Panel.TCheckbutton")
+        repeat = ctk.CTkCheckBox(settings, variable=self.values["repeat_covers"], text="")
+        self._style(repeat, "checkbox")
         self._register(repeat, "repeat")
         repeat.pack(anchor="w", pady=(spacing // 2, 0))
 
-        footer = ttk.Frame(body)
+        footer = ctk.CTkFrame(body, fg_color="transparent")
         footer.grid(row=1, column=0, columnspan=2, sticky="ew", pady=(spacing, 0))
         output = self._labelframe(footer, "save_image")
         output.pack(side="left", fill="x", expand=True, padx=(0, spacing))
         self._path_row(output, self.output_var, self.choose_output_file)
-        self._add_button(footer, "generate", self.generate).pack(side="left", fill="y")
+        self._add_button(footer, "generate", self.generate, primary=True).pack(side="left", fill="y")
 
         self.preview_label = self._label(preview, "preview", anchor="center")
         self.preview_label.grid(row=0, column=0, sticky="nsew")
-        ttk.Label(preview, textvariable=self.status_var, style="Muted.TLabel").grid(
+        status = ctk.CTkLabel(preview, textvariable=self.status_var, anchor="w")
+        self._style(status, "muted_label")
+        status.grid(
             row=1, column=0, sticky="w", pady=(8, 2)
         )
-        self.progress = ttk.Progressbar(preview, mode="indeterminate")
+        self.progress = ctk.CTkProgressBar(preview, mode="indeterminate")
+        self._style(self.progress, "progress")
         self.progress.grid(row=2, column=0, sticky="ew", pady=(0, 8))
-        self.log = tk.Text(preview, height=8, state="disabled", wrap="word")
+        self.log = ctk.CTkTextbox(preview, height=140, state="disabled", wrap="word")
+        self._style(self.log, "text")
         self.log.grid(row=3, column=0, sticky="ew")
 
     def _path_row(self, parent, variable, command):
-        row = ttk.Frame(parent, style="Panel.TFrame")
+        row = ctk.CTkFrame(parent, fg_color="transparent")
         row.pack(fill="x")
-        ttk.Entry(row, textvariable=variable).pack(side="left", fill="x", expand=True)
+        entry = ctk.CTkEntry(row, textvariable=variable)
+        self._style(entry, "entry")
+        entry.pack(side="left", fill="x", expand=True)
         self._button(row, "browse", command).pack(side="left", padx=(6, 0))
 
     def _setting_row(self, parent, label, keys, choices=None):
-        row = ttk.Frame(parent, style="Panel.TFrame")
+        row = ctk.CTkFrame(parent, fg_color="transparent")
         row.pack(fill="x", pady=2)
-        self._label(row, label, style="Panel.TLabel").pack(side="left", fill="x", expand=True)
+        self._label(row, label, role="panel_label").pack(side="left", fill="x", expand=True)
         for key in keys:
             if choices:
                 display = tk.StringVar(value=self._text(self.values[key].get()))
-                control = ttk.Combobox(
+                control = ctk.CTkComboBox(
                     row,
-                    textvariable=display,
+                    variable=display,
                     values=tuple(self._text(choice) for choice in choices),
                     state="readonly",
-                    width=11,
+                    width=112,
+                    command=lambda selected, setting=key: self._set_choice(setting, selected),
                 )
+                self._style(control, "combo")
                 self.choice_displays[key] = display
                 self.choice_controls[key] = control
                 self.choice_options[key] = choices
-                control.bind("<<ComboboxSelected>>", lambda _event, setting=key: self._set_choice(setting))
             else:
-                control = ttk.Entry(row, textvariable=self.values[key], width=11)
+                control = ctk.CTkEntry(row, textvariable=self.values[key], width=90)
+                self._style(control, "entry")
             control.pack(side="left", padx=(4, 0))
 
     def _text(self, key):
@@ -432,18 +451,38 @@ class WallpaperApp:
         self.localized_widgets.append((widget, key))
         return widget
 
-    def _label(self, parent, key, **kwargs):
-        return self._register(ttk.Label(parent, text=self._text(key), **kwargs), key)
+    def _style(self, widget, role):
+        self.styled_widgets.append((widget, role))
+        return widget
+
+    def _label(self, parent, key, role="label", **kwargs):
+        widget = ctk.CTkLabel(parent, text=self._text(key), **kwargs)
+        self._style(widget, role)
+        return self._register(widget, key)
 
     def _labelframe(self, parent, key):
         padding = int(THEME_PALETTES[self.theme]["spacing"].removesuffix("px"))
-        return self._register(ttk.LabelFrame(parent, text=self._text(key), padding=padding), key)
+        panel = ctk.CTkFrame(parent, corner_radius=self._radius("panel_radius"), border_width=1)
+        self._style(panel, "panel")
+        title = self._label(panel, key, role="panel_title", anchor="w")
+        title.pack(fill="x", padx=padding, pady=(padding, padding // 2))
+        content = ctk.CTkFrame(panel, fg_color="transparent")
+        content.pack(fill="both", expand=True, padx=padding, pady=(0, padding))
+        return content
 
-    def _button(self, parent, key, command):
-        return self._register(ttk.Button(parent, text=self._text(key), command=command), key)
+    def _button(self, parent, key, command, primary=False):
+        role = "primary_button" if primary else "button"
+        widget = ctk.CTkButton(
+            parent,
+            text=self._text(key),
+            command=command,
+            corner_radius=self._radius("control_radius"),
+        )
+        self._style(widget, role)
+        return self._register(widget, key)
 
-    def _add_button(self, parent, key, command):
-        button = self._button(parent, key, command)
+    def _add_button(self, parent, key, command, primary=False):
+        button = self._button(parent, key, command, primary=primary)
         self.buttons.append(button)
         return button
 
@@ -467,8 +506,8 @@ class WallpaperApp:
         self.theme = "dark" if self.theme_display.get() in ("Dark", "Темна") else "light"
         self._apply_theme()
 
-    def _set_choice(self, key):
-        display = self.choice_displays[key].get()
+    def _set_choice(self, key, selected=None):
+        display = selected or self.choice_displays[key].get()
         for option in self.choice_options[key]:
             if self._text(option) == display:
                 self.values[key].set(option)
@@ -476,126 +515,87 @@ class WallpaperApp:
 
     def _apply_theme(self):
         colors = THEME_PALETTES[self.theme]
-        spacing = int(colors["spacing"].removesuffix("px"))
-        style = ttk.Style(self.root)
-        style.theme_use("clam")
-        style.configure("TFrame", background=colors["background"])
-        style.configure("Panel.TFrame", background=colors["surface"])
-        style.configure("TLabel", background=colors["background"], foreground=colors["text"])
-        style.configure("Panel.TLabel", background=colors["surface"], foreground=colors["muted"])
-        style.configure("Muted.TLabel", background=colors["background"], foreground=colors["muted"])
-        style.configure(
-            "TLabelframe",
-            background=colors["surface"],
-            foreground=colors["text"],
-            bordercolor=colors["border"],
-            borderwidth=1,
-            relief="solid",
-        )
-        style.configure("TLabelframe.Label", background=colors["surface"], foreground=colors["text"])
-        style.configure(
-            "TButton",
-            background=colors["button"],
-            foreground=colors["button_text"],
-            bordercolor=colors["border"],
-            focuscolor=colors["focus"],
-            padding=(spacing, max(4, spacing // 2)),
-        )
-        style.map(
-            "TButton",
-            background=[("disabled", colors["surface"]), ("active", colors["accent"])],
-            foreground=[("disabled", colors["disabled"]), ("active", colors["accent_text"])],
-        )
-        style.configure(
-            "TCheckbutton",
-            background=colors["background"],
-            foreground=colors["text"],
-            indicatorcolor=colors["accent"],
-        )
-        style.configure(
-            "Panel.TCheckbutton",
-            background=colors["surface"],
-            foreground=colors["text"],
-            indicatorcolor=colors["accent"],
-        )
-        style.map(
-            "TCheckbutton",
-            foreground=[("disabled", colors["disabled"])],
-        )
-        style.map(
-            "Panel.TCheckbutton",
-            foreground=[("disabled", colors["disabled"])],
-        )
-        style.configure(
-            "TEntry",
-            fieldbackground=colors["entry"],
-            foreground=colors["text"],
-            bordercolor=colors["border"],
-            focuscolor=colors["focus"],
-            insertcolor=colors["text"],
-            padding=(spacing, max(3, spacing // 2)),
-        )
-        style.configure(
-            "TCombobox",
-            fieldbackground=colors["entry"],
-            foreground=colors["text"],
-            arrowcolor=colors["text"],
-            bordercolor=colors["border"],
-            focuscolor=colors["focus"],
-            padding=(spacing // 2, max(3, spacing // 3)),
-        )
-        style.map(
-            "TCombobox",
-            fieldbackground=[("readonly", colors["entry"])],
-            foreground=[("readonly", colors["text"])],
-            selectbackground=[("readonly", colors["menu_hover"])],
-            selectforeground=[("readonly", colors["menu_hover_text"])],
-        )
-        style.configure(
-            "Horizontal.TProgressbar",
-            background=colors["accent"],
-            bordercolor=colors["border"],
-            troughcolor=colors["entry"],
-        )
-        self.root.configure(background=colors["background"])
-        options = (
-            ("*Menu.background", colors["surface"]),
-            ("*Menu.foreground", colors["text"]),
-            ("*Menu.activeBackground", colors["menu_hover"]),
-            ("*Menu.activeForeground", colors["menu_hover_text"]),
-            ("*TCombobox*Listbox.background", colors["surface"]),
-            ("*TCombobox*Listbox.foreground", colors["text"]),
-            ("*TCombobox*Listbox.selectBackground", colors["menu_hover"]),
-            ("*TCombobox*Listbox.selectForeground", colors["menu_hover_text"]),
-        )
-        for option, color in options:
-            self.root.option_add(option, color)
-        comboboxes = (self.language_combo, self.theme_combo, *self.choice_controls.values())
-        for combobox in comboboxes:
-            try:
-                popup = combobox.tk.call("ttk::combobox::PopdownWindow", str(combobox))
-                combobox.tk.call(
-                    f"{popup}.f.l",
-                    "configure",
-                    "-background",
-                    colors["surface"],
-                    "-foreground",
-                    colors["text"],
-                    "-selectbackground",
-                    colors["menu_hover"],
-                    "-selectforeground",
-                    colors["menu_hover_text"],
+        ctk.set_appearance_mode(self.theme)
+        self.root.configure(fg_color=colors["background"])
+        for widget, role in self.styled_widgets:
+            widget.configure(**self._style_options(role, colors))
+            if role == "text":
+                widget._textbox.configure(
+                    insertbackground=colors["text"],
+                    selectbackground=colors["selection"],
+                    selectforeground=colors["text"],
                 )
-            except tk.TclError:
-                continue
-        for widget in (self.games_text, self.log):
-            widget.configure(
-                background=colors["entry"],
-                foreground=colors["text"],
-                insertbackground=colors["text"],
-                selectbackground=colors["selection"],
-                selectforeground=colors["text"],
-            )
+
+    def _radius(self, key):
+        return int(THEME_PALETTES[self.theme][key].removesuffix("px"))
+
+    def _style_options(self, role, colors):
+        if role == "window":
+            return {"fg_color": colors["background"], "border_color": colors["border"], "corner_radius": self._radius("window_radius")}
+        if role == "panel":
+            return {"fg_color": colors["surface"], "border_color": colors["border"], "corner_radius": self._radius("panel_radius")}
+        if role in ("label", "panel_title", "panel_label", "muted_label"):
+            foreground = colors["muted"] if role in ("panel_label", "muted_label") else colors["text"]
+            background = colors["surface"] if role in ("panel_title", "panel_label") else "transparent"
+            return {"text_color": foreground, "fg_color": background}
+        if role in ("button", "primary_button"):
+            primary = role == "primary_button"
+            return {
+                "fg_color": colors["accent"] if primary else colors["button"],
+                "hover_color": colors["focus"] if primary else colors["menu_hover"],
+                "text_color": colors["accent_text"] if primary else colors["button_text"],
+                "text_color_disabled": colors["disabled"],
+                "border_color": colors["border"],
+                "corner_radius": self._radius("control_radius"),
+            }
+        if role == "entry":
+            return {
+                "fg_color": colors["entry"],
+                "text_color": colors["text"],
+                "border_color": colors["border"],
+                "placeholder_text_color": colors["muted"],
+                "corner_radius": self._radius("control_radius"),
+            }
+        if role == "combo":
+            return {
+                "fg_color": colors["entry"],
+                "text_color": colors["text"],
+                "border_color": colors["border"],
+                "button_color": colors["button"],
+                "button_hover_color": colors["menu_hover"],
+                "text_color_disabled": colors["disabled"],
+                "dropdown_fg_color": colors["surface"],
+                "dropdown_hover_color": colors["menu_hover"],
+                "dropdown_text_color": colors["text"],
+                "corner_radius": self._radius("menu_radius"),
+            }
+        if role == "checkbox":
+            return {
+                "fg_color": colors["accent"],
+                "hover_color": colors["focus"],
+                "border_color": colors["border"],
+                "text_color": colors["text"],
+                "text_color_disabled": colors["disabled"],
+                "checkmark_color": colors["accent_text"],
+                "corner_radius": self._radius("control_radius"),
+            }
+        if role == "progress":
+            return {
+                "fg_color": colors["entry"],
+                "progress_color": colors["accent"],
+                "border_color": colors["border"],
+                "corner_radius": self._radius("control_radius"),
+            }
+        if role == "text":
+            return {
+                "fg_color": colors["entry"],
+                "text_color": colors["text"],
+                "border_color": colors["border"],
+                "scrollbar_button_color": colors["button"],
+                "scrollbar_button_hover_color": colors["menu_hover"],
+                "corner_radius": self._radius("control_radius"),
+            }
+        return {}
 
     def _load_local_files(self):
         if self.games_file.exists():
@@ -764,7 +764,7 @@ class WallpaperApp:
 
 def main():
     """Start the desktop application."""
-    root = tk.Tk()
+    root = ctk.CTk()
     WallpaperApp(root)
     root.mainloop()
 
