@@ -123,6 +123,8 @@ Run either command with `--help` to see its available options. The same input fi
 
 ## Tests
 
+To experiment with the desktop layout, colors, corner radii, spacing, and menu appearance, open [the theme playground](docs/desktop-theme-playground.html) in a web browser. It is a visual reference only and does not generate images.
+
 The tests do not contact Steam. They use mocked search responses and temporary images:
 
 ```sh
