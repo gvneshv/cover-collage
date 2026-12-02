@@ -38,6 +38,9 @@
     .range-row { display: grid; grid-template-columns: minmax(0, 1fr) 50px; gap: 6px 10px; align-items: center; margin: 9px 0; font-size: 12px; }
     .range-row input { grid-column: 1 / -1; width: 100%; accent-color: #315f89; }
     .range-row output { text-align: right; color: #59616d; font: 11px ui-monospace, monospace; }
+    .nested-demo { display: grid; grid-template-columns: 1fr auto; gap: 10px; align-items: center; margin: 10px 0; color: #59616d; font-size: 11px; }
+    .nested-outer { padding: var(--space); border: 1px solid var(--border); border-radius: var(--window-radius); background: var(--button); }
+    .nested-inner { min-height: 38px; display: grid; place-items: center; border-radius: var(--computed-inner-radius); background: var(--surface); color: var(--text); font-size: 10px; }
     .editor select { width: 100%; min-height: 34px; padding: 5px 8px; border: 1px solid #c4c8cf; border-radius: 6px; background: white; }
     .checks { display: grid; gap: 3px; }
     .check { display: flex; justify-content: space-between; gap: 8px; padding: 5px 0; border-bottom: 1px solid #e0e3e8; font-size: 11px; }
@@ -116,6 +119,9 @@
         <label class="range-row"><span>Control spacing</span><output id="space-output"></output><input id="space" type="range" min="6" max="20" step="1"></label>
         <label class="range-row"><span>Menu shadow</span><output id="shadow-output"></output><select id="shadow"><option value="none">None</option><option value="soft">Soft</option><option value="strong">Strong</option></select></label>
         <p class="hint">Open the menu preview in the app window to check hover, border, radius, and shadow colors.</p>
+        <h3>Nested corner formula</h3>
+        <div class="nested-demo"><div class="nested-outer"><div class="nested-inner">Inner radius preview</div></div><output id="inner-radius-output"></output></div>
+        <p class="hint">Inner radius = max(0, outer radius - gap). The sample uses window radius and control spacing. Component radii remain separate settings.</p>
         <h3>Text contrast</h3><div id="contrast" class="checks" aria-live="polite"></div>
         <h3>Python palette</h3><textarea class="output" id="output" readonly aria-label="Python theme palette"></textarea>
         <div class="actions"><button type="button" id="copy">Copy Python palette</button></div>
@@ -161,8 +167,8 @@ Generated images are saved to the location you choose.</pre>
 
   <script>
     const defaults = {
-      light: { window:"#f3f4f6", surface:"#ffffff", field:"#ffffff", text:"#202124", muted:"#6b7280", border:"#c8cbd1", button:"#e8eaf0", buttonText:"#202124", accent:"#42658a", accentText:"#ffffff", selection:"#b9d6f2", focus:"#42658a", menuHover:"#b9d6f2", menuHoverText:"#202124", disabled:"#9aa0a6", windowRadius:14, panelRadius:10, controlRadius:7, menuRadius:8, space:12, shadow:"soft" },
-      dark: { window:"#202124", surface:"#292b30", field:"#35373b", text:"#e8eaed", muted:"#aab0b8", border:"#51545b", button:"#404349", buttonText:"#e8eaed", accent:"#42658a", accentText:"#ffffff", selection:"#42658a", focus:"#9bc8f0", menuHover:"#42658a", menuHoverText:"#ffffff", disabled:"#8c9199", windowRadius:14, panelRadius:10, controlRadius:7, menuRadius:8, space:12, shadow:"strong" }
+      light: { window:"#DFDAC8", surface:"#EDEAE0", field:"#FEFEFA", text:"#010B13", muted:"#555555", border:"#BEBFC5", button:"#FFEFD5", buttonText:"#000000", accent:"#4A5D23", accentText:"#EDEAE0", selection:"#F0FFF0", focus:"#4A5D23", menuHover:"#E3DAC9", menuHoverText:"#010B13", disabled:"#98817B", windowRadius:14, panelRadius:12, controlRadius:10, menuRadius:8, space:12, shadow:"strong" },
+      dark: { window:"#1B1B1B", surface:"#010B13", field:"#d3d3d3", text:"#696969", muted:"#6f6f6f", border:"#555555", button:"#26619C", buttonText:"#E3DAC9", accent:"#C46210", accentText:"#000000", selection:"#4D5D53", focus:"#C46210", menuHover:"#A2A29F", menuHoverText:"#000000", disabled:"#9fa6aa", windowRadius:14, panelRadius:12, controlRadius:10, menuRadius:8, space:12, shadow:"strong" }
     };
     const colors = [["window","Window background"],["surface","Panel background"],["field","Text fields"],["text","Main text"],["muted","Secondary text"],["border","Borders"],["button","Button background"],["buttonText","Button text"],["accent","Primary button"],["accentText","Primary button text"],["selection","Selected item"],["focus","Focus outline"],["menuHover","Menu hover background"],["menuHoverText","Menu hover text"],["disabled","Disabled text"]];
     const radii = [["windowRadius","Window"],["panelRadius","Panels"],["controlRadius","Buttons and fields"],["menuRadius","Menus"]];
@@ -221,6 +227,7 @@ Generated images are saved to the location you choose.</pre>
       colors.forEach(([key]) => { const picker=document.querySelector(`[data-color="${key}"]`), hex=document.querySelector(`[data-hex="${key}"]`); if (picker) picker.value=state[key]; if (hex && document.activeElement !== hex) hex.value=state[key].toUpperCase(); });
       radii.forEach(([key]) => { document.querySelector(`[data-range="${key}"]`).value=state[key]; document.querySelector(`[data-output="${key}"]`).value=`${state[key]}px`; });
       document.getElementById("space").value=state.space; document.getElementById("space-output").value=`${state.space}px`; document.getElementById("shadow").value=state.shadow;
+      const innerRadius=Math.max(0,state.windowRadius-state.space); document.documentElement.style.setProperty("--computed-inner-radius",`${innerRadius}px`); document.getElementById("inner-radius-output").value=`${innerRadius}px`;
       document.querySelectorAll("[data-theme]").forEach(button => button.classList.toggle("selected",button.dataset.theme===activeTheme));
       updateContrast(); renderOutput();
       try { localStorage.setItem(`cover-collage-theme-${activeTheme}`,JSON.stringify(state)); } catch (_) {}
