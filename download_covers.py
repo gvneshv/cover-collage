@@ -21,11 +21,11 @@ Notes:
 
 from __future__ import annotations
 
+import argparse
 import csv
 import re
 import time
 from pathlib import Path
-from urllib.parse import quote
 
 import requests
 
@@ -230,16 +230,14 @@ def search_steam(game_name: str) -> dict | None:
     if not items:
         return None
 
-    # Prefer an exact-ish title match.
-    normalized = re.sub(r"[^a-z0-9]+", " ", game_name.lower()).strip()
-    best = items[0]
+    # Only accept a title that matches the requested name after punctuation is removed.
+    normalized = re.sub(r"[^a-z0-9]+", " ", game_name.casefold()).strip()
     for item in items:
-        title = re.sub(r"[^a-z0-9]+", " ", item.get("name", "").lower()).strip()
+        title = re.sub(r"[^a-z0-9]+", " ", item.get("name", "").casefold()).strip()
         if title == normalized:
-            best = item
-            break
+            return item
 
-    return best
+    return None
 
 def cover_url(appid: int) -> str:
     # Steam's library vertical image is convenient for a collage.
@@ -274,9 +272,24 @@ def download_one(game_name: str) -> tuple[str, str, str]:
         return game_name, f"error:{e.__class__.__name__}", ""
 
 def main() -> None:
-    COVERS_DIR.mkdir(exist_ok=True)
-    make_games_file()
+    global COVERS_DIR, GAMES_FILE, REPORT_FILE
+
+    parser = argparse.ArgumentParser(description="Download game covers from Steam.")
+    parser.add_argument("--games", type=Path, default=GAMES_FILE, help="Text file with one game title per line.")
+    parser.add_argument("--covers", type=Path, default=COVERS_DIR, help="Directory for downloaded cover images.")
+    parser.add_argument("--report", type=Path, default=REPORT_FILE, help="CSV path for the download report.")
+    args = parser.parse_args()
+
+    GAMES_FILE = args.games.resolve()
+    COVERS_DIR = args.covers.resolve()
+    REPORT_FILE = args.report.resolve()
+    if not GAMES_FILE.exists() and GAMES_FILE == BASE_DIR / "games.txt":
+        make_games_file()
+    elif not GAMES_FILE.exists():
+        parser.error(f"Game list not found: {GAMES_FILE}")
+
     games = load_games()
+    COVERS_DIR.mkdir(parents=True, exist_ok=True)
 
     print(f"Games in list: {len(games)}")
     print(f"Destination: {COVERS_DIR}")
@@ -290,6 +303,7 @@ def main() -> None:
         rows.append((name, status, path))
         time.sleep(0.25)
 
+    REPORT_FILE.parent.mkdir(parents=True, exist_ok=True)
     with REPORT_FILE.open("w", newline="", encoding="utf-8-sig") as f:
         writer = csv.writer(f)
         writer.writerow(["requested_game", "status", "file_or_url"])
@@ -305,7 +319,7 @@ def main() -> None:
     print(f"Already existed: {existing}")
     print(f"Not found on Steam: {missing}")
     print(f"Cover unavailable: {unavailable}")
-    print(f"Report: {REPORT_FILE.name}")
+    print(f"Report: {REPORT_FILE}")
 
 if __name__ == "__main__":
     main()

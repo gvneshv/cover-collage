@@ -1,3 +1,4 @@
+import argparse
 import math
 import random
 from pathlib import Path
@@ -519,15 +520,14 @@ def get_cover_files():
         ".webp",
     }
 
-    files = [
-        path
-        for path in COVERS_DIR.iterdir()
-        if (
-            path.is_file()
-            and path.suffix.lower()
-            in extensions
-        )
-    ]
+    files = sorted(
+        (
+            path
+            for path in COVERS_DIR.iterdir()
+            if path.is_file() and path.suffix.lower() in extensions
+        ),
+        key=lambda path: path.name.casefold(),
+    )
 
     if not files:
         raise RuntimeError(
@@ -954,6 +954,33 @@ def crop_to_output(img):
 # ============================================================
 
 def main():
+    """Generate a wallpaper using the selected input directory and options."""
+    global COVERS_DIR, OUTPUT_PATH
+
+    parser = argparse.ArgumentParser(description="Create a wallpaper from local game cover images.")
+    parser.add_argument("--covers", type=Path, default=COVERS_DIR, help="Directory containing cover images.")
+    parser.add_argument("--output", type=Path, default=OUTPUT_PATH, help="Path for the generated wallpaper.")
+    parser.add_argument("--width", type=int, default=CONFIG["width"], help="Output width in pixels.")
+    parser.add_argument("--height", type=int, default=CONFIG["height"], help="Output height in pixels.")
+    parser.add_argument("--layout", choices=("horizontal", "vertical"), default=CONFIG["layout_direction"])
+    parser.add_argument("--rotation", type=float, default=CONFIG["rotation_angle"], help="Rotation angle in degrees.")
+    parser.add_argument("--cover-height", type=int, default=CONFIG["cover_height"], help="Cover height in pixels.")
+    parser.add_argument("--gap", type=int, default=CONFIG["gap"], help="Space between covers in pixels.")
+    parser.add_argument("--seed", type=int, default=CONFIG["random_seed"], help="Seed used for repeatable placement.")
+    args = parser.parse_args()
+
+    if args.width < 1 or args.height < 1 or args.cover_height < 1 or args.gap < 0:
+        parser.error("width, height, and cover-height must be positive, and gap cannot be negative")
+
+    COVERS_DIR = args.covers.resolve()
+    OUTPUT_PATH = args.output.resolve()
+    CONFIG["width"] = args.width
+    CONFIG["height"] = args.height
+    CONFIG["layout_direction"] = args.layout
+    CONFIG["rotation_angle"] = args.rotation
+    CONFIG["cover_height"] = args.cover_height
+    CONFIG["gap"] = args.gap
+    CONFIG["random_seed"] = args.seed
 
     print("=" * 64)
     print("Game Cover Wallpaper Generator")
@@ -1105,10 +1132,8 @@ def main():
     # Save
     # --------------------------------------------------------
 
-    final_image.save(
-        OUTPUT_PATH,
-        quality=95,
-    )
+    OUTPUT_PATH.parent.mkdir(parents=True, exist_ok=True)
+    final_image.save(OUTPUT_PATH)
 
     print()
     print("=" * 64)
