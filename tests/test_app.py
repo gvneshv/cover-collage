@@ -65,7 +65,16 @@ class DesktopAppHelpersTests(unittest.TestCase):
             self.assertEqual(app.user_data_dir(), Path("C:/Users/Test/Data/cover-collage"))
 
     def test_theme_palettes_have_the_same_color_roles(self):
-        self.assertEqual(set(app.THEME_PALETTES["light"]), set(app.THEME_PALETTES["dark"]))
+        expected = {
+            "background", "text", "muted", "entry", "button", "selection", "surface", "border",
+            "button_text", "accent", "accent_text", "focus", "menu_hover", "menu_hover_text",
+            "disabled", "window_radius", "panel_radius", "control_radius", "menu_radius", "spacing",
+            "menu_shadow",
+        }
+        self.assertEqual(set(app.THEME_PALETTES["light"]), expected)
+        self.assertEqual(set(app.THEME_PALETTES["dark"]), expected)
+        self.assertEqual(app.THEME_PALETTES["dark"]["text"], "#d7d7d7")
+        self.assertEqual(app.THEME_PALETTES["light"]["window_radius"], "16px")
 
     def test_save_local_files_recreates_missing_data_directory(self):
         class TextEditor:
