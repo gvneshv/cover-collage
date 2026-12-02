@@ -4,7 +4,7 @@
 
 [Українська версія README](README.uk.md)
 
-Choose your system: [Windows](#windows) | [Linux](#linux) | [macOS](#macos)
+Choose your system: [Windows](#windows) | [Linux](#linux) | [macOS source setup](#macos)
 
 ## What it does today
 
@@ -14,13 +14,23 @@ Choose your system: [Windows](#windows) | [Linux](#linux) | [macOS](#macos)
 
 The desktop interface supports English and Ukrainian, plus light and dark themes. It remembers the selected language, theme, game list, and wallpaper settings.
 
+Prebuilt test packages are available for [Windows x64](https://github.com/gvneshv/cover-collage/actions/workflows/build-app.yml) and [Linux x64](https://github.com/gvneshv/cover-collage/actions/workflows/build-app.yml). Open the latest successful build, then download the matching file from **Artifacts**. Extract the archive and launch `CoverCollageGenerator.exe` on Windows or `CoverCollageGenerator` on Linux. These test packages expire after 14 days. They are not published GitHub Releases.
+
 The app keeps its local data in `%LOCALAPPDATA%\cover-collage` on Windows, `~/Library/Application Support/cover-collage` on macOS, and `${XDG_DATA_HOME:-~/.local/share}/cover-collage` on Linux.
 
 The downloader does not guarantee a result for every title. It only accepts a normalized exact title match to avoid silently downloading the wrong game's cover.
 
 ## Windows
 
-### 1. Download the project
+### Download and run the prebuilt app
+
+1. Open the [desktop build workflow](https://github.com/gvneshv/cover-collage/actions/workflows/build-app.yml) and select its latest successful run.
+2. Download `CoverCollageGenerator-windows-x64` from **Artifacts** and extract the ZIP file.
+3. Open `CoverCollageGenerator.exe`.
+
+Windows may show a security warning because this test build is not signed. The app does not install itself. It saves its settings and downloaded covers in your user data folder.
+
+### Run from source
 
 On the GitHub repository page, choose **Code**, then **Download ZIP**. Extract the ZIP into a folder. If you already use Git, open PowerShell where you want the project and run:
 
@@ -28,8 +38,6 @@ On the GitHub repository page, choose **Code**, then **Download ZIP**. Extract t
 git clone https://github.com/gvneshv/cover-collage.git
 cd cover-collage
 ```
-
-### 2. Install Python dependencies
 
 Install Python 3.10 or newer from [python.org](https://www.python.org/downloads/). During setup, enable **Add Python to PATH**. Then open PowerShell in the project folder. In File Explorer, you can open the folder, select its address bar, type `powershell`, and press Enter.
 
@@ -49,7 +57,7 @@ If PowerShell blocks environment activation, run the environment's Python direct
 
 Use that same executable in place of `python` in the commands below.
 
-### 3. Open the desktop app
+Open the desktop app:
 
 ```powershell
 python app.py
@@ -58,6 +66,16 @@ python app.py
 The app opens with a short sample list. Edit it, optionally download covers, adjust the collage, choose where to save it, and select **Generate wallpaper**. Your game list and settings are stored outside the project folder.
 
 ## Linux
+
+### Download and run the prebuilt app
+
+1. Open the [desktop build workflow](https://github.com/gvneshv/cover-collage/actions/workflows/build-app.yml) and select its latest successful run.
+2. Download `CoverCollageGenerator-linux-x64` from **Artifacts** and extract the `.tar.gz` archive.
+3. Open the extracted folder and launch `CoverCollageGenerator`. If your file manager asks, confirm that the file can run as a program.
+
+The Linux build targets Ubuntu 24.04. Other distributions need a compatible `glibc` version and may require system libraries that are not bundled. The app does not install itself and keeps its data in your user data folder.
+
+### Run from source
 
 Install Python 3.10 or newer. On Ubuntu or Debian, install Tk support with:
 
@@ -137,7 +155,7 @@ GitHub Actions runs this test suite on pushes and pull requests.
 
 Running the source version requires Python and the listed dependencies to be installed manually. The downloadable desktop builds include the Python runtime and project dependencies.
 
-The **Build desktop app** workflow can create downloadable packages for Windows x64, Linux x64, Intel Macs, and Apple Silicon Macs. Run it from the **Actions** tab or push a version tag such as `v0.1.0`. When the workflow finishes, download the package from that run's **Artifacts** section. These are unsigned developer builds, not published release installers. Windows or macOS may show a warning for an unsigned download. Linux builds require a compatible system `glibc` version and may need system libraries that are not bundled.
+The **Build Windows and Linux apps** workflow creates downloadable packages for Windows x64 and Linux x64 when a version tag such as `v0.1.0` is pushed. Workflow artifacts are temporary test downloads, not published releases. macOS source instructions remain available above, but packaged macOS builds are not provided yet.
 
 The build workflow does not sign or notarize its packages and does not create a setup wizard. Future work should make signed releases easier to install and explain platform security prompts, file storage, and the optional Steam download step.
 
