@@ -1,0 +1,6 @@
+# Replace these examples with the game titles you want to use.
+Doom
+Half-Life
+Portal 2
+Hollow Knight
+Stardew Valley
