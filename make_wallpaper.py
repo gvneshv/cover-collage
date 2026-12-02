@@ -973,7 +973,7 @@ def generate_wallpaper(covers_dir=None, output_path=None, options=None, progress
             progress_callback(message)
 
     print("=" * 64)
-    print("Game Cover Wallpaper Generator")
+    print("Cover Collage Generator")
     print("=" * 64)
     print(f"Final output:    {CONFIG['width']} x {CONFIG['height']}")
     print(f"Base layout:     {CONFIG['layout_direction']}")

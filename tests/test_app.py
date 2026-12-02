@@ -62,7 +62,35 @@ class DesktopAppHelpersTests(unittest.TestCase):
 
     def test_user_data_dir_uses_local_app_data_on_windows(self):
         with patch.object(app.sys, "platform", "win32"), patch.dict(os.environ, {"LOCALAPPDATA": "C:/Users/Test/Data"}):
-            self.assertEqual(app.user_data_dir(), Path("C:/Users/Test/Data/Game Cover Wallpaper"))
+            self.assertEqual(app.user_data_dir(), Path("C:/Users/Test/Data/cover-collage"))
+
+    def test_theme_palettes_have_the_same_color_roles(self):
+        self.assertEqual(set(app.THEME_PALETTES["light"]), set(app.THEME_PALETTES["dark"]))
+
+    def test_save_local_files_recreates_missing_data_directory(self):
+        class TextEditor:
+            def get(self, *_args):
+                return "Portal 2"
+
+        class Value:
+            def get(self):
+                return "1920"
+
+        with tempfile.TemporaryDirectory() as directory:
+            data_dir = Path(directory) / "deleted" / "cover-collage"
+            instance = app.WallpaperApp.__new__(app.WallpaperApp)
+            instance.data_dir = data_dir
+            instance.games_file = data_dir / "games.txt"
+            instance.settings_file = data_dir / "settings.json"
+            instance.games_text = TextEditor()
+            instance.values = {"width": Value()}
+            instance.language = "en"
+            instance.theme = "light"
+
+            instance._save_local_files()
+
+            self.assertEqual(instance.games_file.read_text(encoding="utf-8"), "Portal 2\n")
+            self.assertIn('"language": "en"', instance.settings_file.read_text(encoding="utf-8"))
 
 
 if __name__ == "__main__":

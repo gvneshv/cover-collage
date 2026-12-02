@@ -17,6 +17,26 @@ import download_covers
 import make_wallpaper
 
 
+THEME_PALETTES = {
+    "light": {
+        "background": "#f3f4f6",
+        "text": "#202124",
+        "muted": "#6b7280",
+        "entry": "#ffffff",
+        "button": "#e8eaf0",
+        "selection": "#b9d6f2",
+    },
+    "dark": {
+        "background": "#202124",
+        "text": "#e8eaed",
+        "muted": "#9aa0a6",
+        "entry": "#35373b",
+        "button": "#404349",
+        "selection": "#42658a",
+    },
+}
+
+
 SETTING_KEYS = (
     "width",
     "height",
@@ -36,7 +56,7 @@ SETTING_KEYS = (
 
 UI_TEXTS = {
     "en": {
-        "app_title": "Game Cover Wallpaper",
+        "app_title": "Cover Collage Generator",
         "language": "Language",
         "theme": "Theme",
         "light": "Light",
@@ -86,7 +106,7 @@ UI_TEXTS = {
         "corners": "Corners",
     },
     "uk": {
-        "app_title": "Game Cover Wallpaper",
+        "app_title": "Cover Collage Generator",
         "language": "Мова",
         "theme": "Тема",
         "light": "Світла",
@@ -146,7 +166,7 @@ def user_data_dir() -> Path:
         base_dir = Path.home() / "Library" / "Application Support"
     else:
         base_dir = Path(os.environ.get("XDG_DATA_HOME", Path.home() / ".local" / "share"))
-    return base_dir / "Game Cover Wallpaper"
+    return base_dir / "cover-collage"
 def parse_game_list(value: str) -> list[str]:
     """Return unique non-empty game titles from the editor contents."""
     games = []
@@ -212,7 +232,7 @@ class WallpaperApp:
         self.choice_options = {}
         self.busy = False
 
-        self.root.title("Game Cover Wallpaper")
+        self.root.title("Cover Collage Generator")
         self.root.geometry("1080x780")
         self.root.minsize(920, 680)
         self.root.protocol("WM_DELETE_WINDOW", self.close)
@@ -249,7 +269,7 @@ class WallpaperApp:
             self.values[key] = tk.BooleanVar(value=value) if isinstance(value, bool) else tk.StringVar(value=str(value))
 
         self.covers_var = tk.StringVar(value=str(self.covers_dir))
-        self.output_var = tk.StringVar(value=str(Path.home() / "Pictures" / "game-cover-wallpaper.png"))
+        self.output_var = tk.StringVar(value=str(Path.home() / "Pictures" / "cover-collage.png"))
         self.status_var = tk.StringVar(value="Ready")
         self.language_display = tk.StringVar(value="English" if self.language == "en" else "Українська")
         self.theme_display = tk.StringVar(value="Light" if self.theme == "light" else "Dark")
@@ -319,10 +339,12 @@ class WallpaperApp:
         self._register(repeat, "repeat")
         repeat.pack(anchor="w", pady=(5, 0))
 
-        output = self._labelframe(controls, "save_image")
-        output.pack(fill="x", pady=(0, 8))
+        footer = ttk.Frame(body)
+        footer.grid(row=1, column=0, columnspan=2, sticky="ew", pady=(8, 0))
+        output = self._labelframe(footer, "save_image")
+        output.pack(side="left", fill="x", expand=True, padx=(0, 8))
         self._path_row(output, self.output_var, self.choose_output_file)
-        self._add_button(controls, "generate", self.generate).pack(fill="x")
+        self._add_button(footer, "generate", self.generate).pack(side="left", fill="y")
 
         self.preview_label = self._label(preview, "preview", anchor="center")
         self.preview_label.grid(row=0, column=0, sticky="nsew")
@@ -409,14 +431,7 @@ class WallpaperApp:
                 break
 
     def _apply_theme(self):
-        dark = self.theme == "dark"
-        colors = {
-            "background": "#202124" if dark else "#f3f4f6",
-            "text": "#e8eaed" if dark else "#202124",
-            "entry": "#35373b" if dark else "#ffffff",
-            "button": "#404349" if dark else "#e8eaf0",
-            "selection": "#42658a" if dark else "#b9d6f2",
-        }
+        colors = THEME_PALETTES[self.theme]
         style = ttk.Style(self.root)
         style.theme_use("clam")
         style.configure("TFrame", background=colors["background"])
@@ -424,11 +439,40 @@ class WallpaperApp:
         style.configure("TLabelframe", background=colors["background"], foreground=colors["text"])
         style.configure("TLabelframe.Label", background=colors["background"], foreground=colors["text"])
         style.configure("TButton", background=colors["button"], foreground=colors["text"])
+        style.map(
+            "TButton",
+            background=[("disabled", colors["background"]), ("active", colors["selection"])],
+            foreground=[("disabled", colors["muted"])],
+        )
         style.configure("TCheckbutton", background=colors["background"], foreground=colors["text"])
         style.configure("TEntry", fieldbackground=colors["entry"], foreground=colors["text"])
-        style.configure("TCombobox", fieldbackground=colors["entry"], foreground=colors["text"])
+        style.configure(
+            "TCombobox",
+            fieldbackground=colors["entry"],
+            foreground=colors["text"],
+            arrowcolor=colors["text"],
+        )
+        style.map(
+            "TCombobox",
+            fieldbackground=[("readonly", colors["entry"])],
+            foreground=[("readonly", colors["text"])],
+            selectbackground=[("readonly", colors["selection"])],
+            selectforeground=[("readonly", colors["text"])],
+        )
         style.configure("Horizontal.TProgressbar", troughcolor=colors["entry"])
         self.root.configure(background=colors["background"])
+        options = (
+            ("*Menu.background", colors["entry"]),
+            ("*Menu.foreground", colors["text"]),
+            ("*Menu.activeBackground", colors["selection"]),
+            ("*Menu.activeForeground", colors["text"]),
+            ("*TCombobox*Listbox.background", colors["entry"]),
+            ("*TCombobox*Listbox.foreground", colors["text"]),
+            ("*TCombobox*Listbox.selectBackground", colors["selection"]),
+            ("*TCombobox*Listbox.selectForeground", colors["text"]),
+        )
+        for option, color in options:
+            self.root.option_add(option, color)
         for widget in (self.games_text, self.log):
             widget.configure(
                 background=colors["entry"],
@@ -445,6 +489,7 @@ class WallpaperApp:
         self.games_text.insert("1.0", text)
 
     def _save_local_files(self):
+        self.data_dir.mkdir(parents=True, exist_ok=True)
         games = self.games_text.get("1.0", "end-1c")
         self.games_file.write_text(games.rstrip() + "\n", encoding="utf-8")
         settings = {key: variable.get() for key, variable in self.values.items()}
@@ -475,7 +520,11 @@ class WallpaperApp:
         if not games:
             messagebox.showinfo(self._text("no_titles_title"), self._text("no_titles_message"))
             return
-        self._save_local_files()
+        try:
+            self._save_local_files()
+        except OSError as error:
+            messagebox.showerror(self._text("save_failed_title"), str(error))
+            return
         self.covers_dir = Path(self.covers_var.get()).expanduser()
         self._start_task(self._text("downloading"), self._download_worker, games)
 
@@ -487,11 +536,15 @@ class WallpaperApp:
             messagebox.showerror(self._text("invalid_settings_title"), message)
             return
         output_value = self.output_var.get().strip()
-        output = Path(output_value).expanduser() if output_value else Path.home() / "Pictures" / "game-cover-wallpaper.png"
+        output = Path(output_value).expanduser() if output_value else Path.home() / "Pictures" / "cover-collage.png"
         if not output.suffix:
             output = output.with_suffix(".png")
             self.output_var.set(str(output))
-        self._save_local_files()
+        try:
+            self._save_local_files()
+        except OSError as error:
+            messagebox.showerror(self._text("save_failed_title"), str(error))
+            return
         self._start_task(self._text("generating"), self._generate_worker, options, output)
 
     def _start_task(self, label, worker, *args):
