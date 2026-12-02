@@ -1,4 +1,4 @@
-# Game Cover Wallpaper
+# Cover Collage Generator
 
 **Create a wallpaper collage from game cover images you already have.** This small Python project can also search Steam for matching cover images. Downloaded artwork and generated wallpapers stay on your computer and are not included in this repository.
 
@@ -12,7 +12,7 @@
 
 The desktop interface supports English and Ukrainian, plus light and dark themes. It remembers the selected language, theme, game list, and wallpaper settings.
 
-The app keeps its local data in `%LOCALAPPDATA%\Game Cover Wallpaper` on Windows, `~/Library/Application Support/Game Cover Wallpaper` on macOS, and `${XDG_DATA_HOME:-~/.local/share}/Game Cover Wallpaper` on Linux.
+The app keeps its local data in `%LOCALAPPDATA%\cover-collage` on Windows, `~/Library/Application Support/cover-collage` on macOS, and `${XDG_DATA_HOME:-~/.local/share}/cover-collage` on Linux.
 
 The scripts run separately. The downloader does not guarantee a result for every title. It only accepts a normalized exact title match to avoid silently downloading the wrong game's cover.
 
