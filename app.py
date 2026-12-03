@@ -359,8 +359,8 @@ class WallpaperApp:
         self._style(self.theme_combo, "combo")
         self.theme_combo.pack(side="left", padx=(4, 0))
 
-        games_frame = self._labelframe(controls, "game_titles")
-        games_frame.pack(fill="x", pady=(0, spacing))
+        games_panel, games_frame = self._labelframe(controls, "game_titles")
+        games_panel.pack(fill="x", pady=(0, spacing))
         self.games_text = ctk.CTkTextbox(games_frame, height=126, wrap="word", undo=True)
         self._style(self.games_text, "text")
         self.games_text.pack(fill="x")
@@ -370,12 +370,12 @@ class WallpaperApp:
             self.download_covers,
         ).pack(fill="x", pady=(spacing, 0))
 
-        sources = self._labelframe(controls, "cover_folder")
-        sources.pack(fill="x", pady=(0, spacing))
+        sources_panel, sources = self._labelframe(controls, "cover_folder")
+        sources_panel.pack(fill="x", pady=(0, spacing))
         self._path_row(sources, self.covers_var, self.choose_covers_folder)
 
-        settings = self._labelframe(controls, "wallpaper_settings")
-        settings.pack(fill="x", pady=(0, spacing))
+        settings_panel, settings = self._labelframe(controls, "wallpaper_settings")
+        settings_panel.pack(fill="x", pady=(0, spacing))
         self._setting_row(settings, "size", ("width", "height"))
         self._setting_row(settings, "layout", ("layout_direction",), choices=("horizontal", "vertical"))
         self._setting_row(settings, "rotation", ("rotation_angle",))
@@ -393,8 +393,8 @@ class WallpaperApp:
 
         footer = ctk.CTkFrame(body, fg_color="transparent")
         footer.grid(row=1, column=0, columnspan=2, sticky="ew", pady=(spacing, 0))
-        output = self._labelframe(footer, "save_image")
-        output.pack(side="left", fill="x", expand=True, padx=(0, spacing))
+        output_panel, output = self._labelframe(footer, "save_image")
+        output_panel.pack(side="left", fill="x", expand=True, padx=(0, spacing))
         self._path_row(output, self.output_var, self.choose_output_file)
         self._add_button(footer, "generate", self.generate, primary=True).pack(side="left", fill="y")
 
@@ -468,7 +468,7 @@ class WallpaperApp:
         title.pack(fill="x", padx=padding, pady=(padding, padding // 2))
         content = ctk.CTkFrame(panel, fg_color="transparent")
         content.pack(fill="both", expand=True, padx=padding, pady=(0, padding))
-        return content
+        return panel, content
 
     def _button(self, parent, key, command, primary=False):
         role = "primary_button" if primary else "button"

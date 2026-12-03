@@ -2,7 +2,7 @@ import os
 import tempfile
 import unittest
 from pathlib import Path
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 import app
 
@@ -90,6 +90,22 @@ class DesktopAppHelpersTests(unittest.TestCase):
             self.assertEqual(primary["text_color"], colors["accent_text"])
             self.assertEqual(normal["fg_color"], colors["button"])
             self.assertEqual(combo["corner_radius"], 8)
+
+    def test_label_frame_returns_both_panel_and_content_container(self):
+        instance = app.WallpaperApp.__new__(app.WallpaperApp)
+        instance.theme = "light"
+        instance.styled_widgets = []
+        panel = Mock()
+        content = Mock()
+
+        with patch("app.ctk.CTkFrame", side_effect=(panel, content)), patch.object(
+            instance, "_label"
+        ) as label:
+            actual_panel, actual_content = instance._labelframe(object(), "game_titles")
+
+        self.assertIs(actual_panel, panel)
+        self.assertIs(actual_content, content)
+        label.assert_called_once()
 
     def test_save_local_files_recreates_missing_data_directory(self):
         class TextEditor:
