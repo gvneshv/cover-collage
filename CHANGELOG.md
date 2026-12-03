@@ -7,6 +7,7 @@ Notable changes to Cover Collage Generator are recorded here. The format follows
 ### Fixed
 
 - Clarify that downloaded Actions artifacts contain a separate platform archive.
+- Show app panels and controls inside their rounded panel containers.
 
 ## [0.1.0] - 2026-12-03
 
@@ -30,6 +31,7 @@ Notable changes to Cover Collage Generator are recorded here. The format follows
 - Use rounded controls based on the supplied light and dark palettes.
 - Highlight wallpaper generation with each theme's accent color.
 - Limit automated desktop builds to Windows x64 and Linux x64.
+- Build test archives from pushes to `main` as well as version tags.
 
 ## Release notes
 

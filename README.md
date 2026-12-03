@@ -155,7 +155,7 @@ GitHub Actions runs this test suite on pushes and pull requests.
 
 Running the source version requires Python and the listed dependencies to be installed manually. The downloadable desktop builds include the Python runtime and project dependencies.
 
-The **Build Windows and Linux apps** workflow creates downloadable packages for Windows x64 and Linux x64 when a version tag such as `v0.1.0` is pushed. Workflow artifacts are temporary test downloads, not published releases. macOS source instructions remain available above, but packaged macOS builds are not provided yet.
+The **Build Windows and Linux apps** workflow creates downloadable packages for Windows x64 and Linux x64 after pushes to `main` and version tags such as `v0.1.0`. Workflow artifacts are temporary test downloads, not published releases. macOS source instructions remain available above, but packaged macOS builds are not provided yet.
 
 The build workflow does not sign or notarize its packages and does not create a setup wizard. Future work should make signed releases easier to install and explain platform security prompts, file storage, and the optional Steam download step.
 
