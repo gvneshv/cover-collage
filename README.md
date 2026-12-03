@@ -157,6 +157,8 @@ Running the source version requires Python and the listed dependencies to be ins
 
 The **Build Windows and Linux apps** workflow creates downloadable packages for Windows x64 and Linux x64 after pushes to `main` and version tags such as `v0.1.0`. Workflow artifacts are temporary test downloads, not published releases. macOS source instructions remain available above, but packaged macOS builds are not provided yet.
 
+GitHub's **Source code (zip)** and **Source code (tar.gz)** links contain the tagged source tree, not the built app. For permanent downloads, attach the Windows ZIP and Linux tarball to a GitHub Release as release assets. Once uploaded, they can be linked directly from this README. Release assets are separate from temporary Actions artifacts.
+
 The build workflow does not sign or notarize its packages and does not create a setup wizard. Future work should make signed releases easier to install and explain platform security prompts, file storage, and the optional Steam download step.
 
 Movie artwork could be considered later as another type of input. The current downloader and example list are for games only.

@@ -8,6 +8,13 @@ Notable changes to Cover Collage Generator are recorded here. The format follows
 
 - Clarify that downloaded Actions artifacts contain a separate platform archive.
 - Show app panels and controls inside their rounded panel containers.
+- Start the progress bar with the correct API so collage generation can begin.
+- Make the activity log visible when it has no messages.
+- Document how to distinguish source archives from persistent release assets.
+
+### Changed
+
+- Scale collage previews with CustomTkinter's image widget for high-DPI displays.
 
 ## [0.1.0] - 2026-12-03
 
