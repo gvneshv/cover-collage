@@ -12,7 +12,7 @@ from pathlib import Path
 from tkinter import filedialog, messagebox
 
 import customtkinter as ctk
-from PIL import Image, ImageTk
+from PIL import Image
 
 import download_covers
 import make_wallpaper
@@ -593,6 +593,7 @@ class WallpaperApp:
                 "border_color": colors["border"],
                 "scrollbar_button_color": colors["button"],
                 "scrollbar_button_hover_color": colors["menu_hover"],
+                "border_width": 1,
                 "corner_radius": self._radius("control_radius"),
             }
         return {}
@@ -732,7 +733,11 @@ class WallpaperApp:
         with Image.open(path) as image:
             preview = image.copy()
         preview.thumbnail((650, 520), Image.Resampling.LANCZOS)
-        self.photo = ImageTk.PhotoImage(preview)
+        self.photo = ctk.CTkImage(
+            light_image=preview,
+            dark_image=preview,
+            size=preview.size,
+        )
         self.preview_label.configure(image=self.photo, text="")
 
     def _append_log(self, message):
@@ -746,7 +751,7 @@ class WallpaperApp:
         for button in self.buttons:
             button.configure(state="disabled" if busy else "normal")
         if busy:
-            self.progress.start(12)
+            self.progress.start()
         else:
             self.progress.stop()
 

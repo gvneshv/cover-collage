@@ -90,6 +90,7 @@ class DesktopAppHelpersTests(unittest.TestCase):
             self.assertEqual(primary["text_color"], colors["accent_text"])
             self.assertEqual(normal["fg_color"], colors["button"])
             self.assertEqual(combo["corner_radius"], 8)
+            self.assertEqual(instance._style_options("text", colors)["border_width"], 1)
 
     def test_label_frame_returns_both_panel_and_content_container(self):
         instance = app.WallpaperApp.__new__(app.WallpaperApp)
@@ -106,6 +107,21 @@ class DesktopAppHelpersTests(unittest.TestCase):
         self.assertIs(actual_panel, panel)
         self.assertIs(actual_content, content)
         label.assert_called_once()
+
+    def test_set_busy_starts_customtkinter_progress_without_interval_argument(self):
+        instance = app.WallpaperApp.__new__(app.WallpaperApp)
+        instance.buttons = []
+        instance.progress = Mock()
+
+        instance._set_busy(True)
+
+        self.assertTrue(instance.busy)
+        instance.progress.start.assert_called_once_with()
+
+        instance._set_busy(False)
+
+        self.assertFalse(instance.busy)
+        instance.progress.stop.assert_called_once_with()
 
     def test_save_local_files_recreates_missing_data_directory(self):
         class TextEditor:
