@@ -14,3 +14,7 @@ jobs:
           python-version: "3.12"
       - run: python -m pip install -r requirements.txt
       - run: python -m unittest discover -s tests -v
+      - name: Install virtual display
+        run: sudo apt-get update && sudo apt-get install -y xvfb
+      - name: Check desktop preview on Linux
+        run: xvfb-run -a python tests/gui_preview_smoke.py
