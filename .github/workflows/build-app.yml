@@ -5,8 +5,9 @@ on:
   push:
     branches:
       - main
-    tags:
-      - "v*"
+  release:
+    types:
+      - published
 
 permissions:
   contents: read
@@ -43,3 +44,21 @@ jobs:
           path: CoverCollageGenerator-${{ matrix.target }}.*
           if-no-files-found: error
           retention-days: 14
+
+  attach-release-assets:
+    if: github.event_name == 'release'
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: CoverCollageGenerator-*
+          path: release-assets
+          merge-multiple: true
+      - name: Attach platform archives to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+        run: gh release upload "$RELEASE_TAG" release-assets/* --clobber
