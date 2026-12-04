@@ -14,7 +14,7 @@ Choose your system: [Windows](#windows) | [Linux](#linux) | [macOS source setup]
 
 The desktop interface supports English and Ukrainian, plus light and dark themes. It remembers the selected language, theme, game list, and wallpaper settings.
 
-Prebuilt test packages are available for [Windows x64](https://github.com/gvneshv/cover-collage/actions/workflows/build-app.yml) and [Linux x64](https://github.com/gvneshv/cover-collage/actions/workflows/build-app.yml). Open the latest successful build and download the matching file from **Artifacts**. Extract the downloaded artifact first, then extract the Windows ZIP or Linux `.tar.gz` inside it. These test packages expire after 14 days. They are not published GitHub Releases.
+Download the latest release builds: [Windows x64](https://github.com/gvneshv/cover-collage/releases/latest/download/CoverCollageGenerator-windows-x64.zip) | [Linux x64](https://github.com/gvneshv/cover-collage/releases/latest/download/CoverCollageGenerator-linux-x64.tar.gz). After a release is published, GitHub Actions builds these archives and attaches them to the release. The links may take a few minutes to become available while the build runs.
 
 The app keeps its local data in `%LOCALAPPDATA%\cover-collage` on Windows, `~/Library/Application Support/cover-collage` on macOS, and `${XDG_DATA_HOME:-~/.local/share}/cover-collage` on Linux.
 
@@ -24,11 +24,11 @@ The downloader does not guarantee a result for every title. It only accepts a no
 
 ### Download and run the prebuilt app
 
-1. Open the [desktop build workflow](https://github.com/gvneshv/cover-collage/actions/workflows/build-app.yml) and select its latest successful run.
-2. Download `CoverCollageGenerator-windows-x64` from **Artifacts** and extract the downloaded artifact ZIP.
-3. Extract the `CoverCollageGenerator-windows-x64.zip` inside it, then open `CoverCollageGenerator.exe`.
+1. Download [CoverCollageGenerator-windows-x64.zip](https://github.com/gvneshv/cover-collage/releases/latest/download/CoverCollageGenerator-windows-x64.zip) from the latest release.
+2. Extract the ZIP file.
+3. Open `CoverCollageGenerator.exe`.
 
-Windows may show a security warning because this test build is not signed. The app does not install itself. It saves its settings and downloaded covers in your user data folder.
+Windows may show a security warning because this build is not signed. The app does not install itself. It saves its settings and downloaded covers in your user data folder.
 
 ### Run from source
 
@@ -69,9 +69,9 @@ The app opens with a short sample list. Edit it, optionally download covers, adj
 
 ### Download and run the prebuilt app
 
-1. Open the [desktop build workflow](https://github.com/gvneshv/cover-collage/actions/workflows/build-app.yml) and select its latest successful run.
-2. Download `CoverCollageGenerator-linux-x64` from **Artifacts** and extract the downloaded artifact ZIP.
-3. Extract the `CoverCollageGenerator-linux-x64.tar.gz` inside it. Open the extracted folder and launch `CoverCollageGenerator`. If your file manager asks, confirm that the file can run as a program.
+1. Download [CoverCollageGenerator-linux-x64.tar.gz](https://github.com/gvneshv/cover-collage/releases/latest/download/CoverCollageGenerator-linux-x64.tar.gz) from the latest release.
+2. Extract the archive.
+3. Open the extracted folder and launch `CoverCollageGenerator`. If your file manager asks, confirm that the file can run as a program.
 
 The Linux build targets Ubuntu 24.04. Other distributions need a compatible `glibc` version and may require system libraries that are not bundled. The app does not install itself and keeps its data in your user data folder.
 
@@ -155,9 +155,9 @@ GitHub Actions runs this test suite on pushes and pull requests.
 
 Running the source version requires Python and the listed dependencies to be installed manually. The downloadable desktop builds include the Python runtime and project dependencies.
 
-The **Build Windows and Linux apps** workflow creates downloadable packages for Windows x64 and Linux x64 after pushes to `main` and version tags such as `v0.1.0`. Workflow artifacts are temporary test downloads, not published releases. macOS source instructions remain available above, but packaged macOS builds are not provided yet.
+The **Build Windows and Linux apps** workflow creates temporary test artifacts after pushes to `main`. When a GitHub Release is published, it builds the same Windows x64 and Linux x64 archives and attaches them to that release. Actions artifacts expire after 14 days. Release assets remain available until they are removed from the release. macOS source instructions remain available above, but packaged macOS builds are not provided yet.
 
-GitHub's **Source code (zip)** and **Source code (tar.gz)** links contain the tagged source tree, not the built app. For permanent downloads, attach the Windows ZIP and Linux tarball to a GitHub Release as release assets. Once uploaded, they can be linked directly from this README. Release assets are separate from temporary Actions artifacts.
+GitHub's **Source code (zip)** and **Source code (tar.gz)** links contain the tagged source tree, not the built app. Use the platform links at the top of this README to download the packaged application.
 
 The build workflow does not sign or notarize its packages and does not create a setup wizard. Future work should make signed releases easier to install and explain platform security prompts, file storage, and the optional Steam download step.
 
